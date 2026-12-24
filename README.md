@@ -26,19 +26,19 @@ PDF:erna är Volvos och ligger inte i git. `npm run manuals` hämtar dem från I
 
 ### API-nyckel till chatten
 
-1. [Workspaces](https://platform.claude.com/settings/workspaces) → **Create workspace** → `cars`. Då får bilarna en egen gräns och egen statistik.
-2. [Spend limits](https://platform.claude.com/spending/spend-limits) → **Workspace limits** → `cars` → **Set limit** vid Monthly spend limit, till exempel 5 dollar.
-3. [API keys](https://platform.claude.com/settings/keys) → välj workspacen `cars` → **Create key**. Kopiera nyckeln direkt.
-4. Klistra in den i `.env` efter `ANTHROPIC_API_KEY=`, utan citattecken:
+1. [API keys](https://platform.claude.com/settings/keys) → **Create key**. Döp den till `cars` och kopiera den direkt.
+2. Klistra in den i `.env` efter `ANTHROPIC_API_KEY=`, utan citattecken:
 
    ```powershell
    Copy-Item .env.example .env
    notepad .env
    ```
 
-5. Starta om med `npm start`. Prova chatten mot det riktiga API:et med `npm run chat:check`.
+3. Starta om med `npm start`. Prova chatten mot det riktiga API:et med `npm run chat:check`.
 
-Krediterna på [Billing](https://platform.claude.com/spending/billing) delas av alla nycklar i kontot. Läcker nyckeln tar du bort den på sidan i steg 3.
+Krediterna på [Billing](https://platform.claude.com/spending/billing) delas av alla nycklar i kontot. Läcker nyckeln tar du bort den på sidan i steg 1.
+
+En egen kostnadsgräns för bilarna kräver en egen [workspace](https://platform.claude.com/settings/workspaces). Skapa den först, sätt gränsen under [Spend limits](https://platform.claude.com/spending/spend-limits) och välj den när du skapar nyckeln.
 
 ## Kommandon
 
