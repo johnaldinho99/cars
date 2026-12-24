@@ -13,9 +13,10 @@ export function createManual() {
   const title = h('h2', null);
   const newTab = h('a', { target: '_blank', rel: 'noopener' }, 'Öppna i egen flik');
   const reader = h('div', { class: 'reader-frame' });
+  const head = h('header', null, title, newTab);
   const element = h('section', { class: 'manual' },
     h('div', { class: 'manual-side' }, h('label', { class: 'field', for: 'manual-search' }, icon('search'), h('span', { class: 'sr' }, 'Sök i handböckerna'), field), list),
-    h('div', { class: 'reader' }, h('header', null, title, newTab), reader));
+    h('div', { class: 'reader' }, head, reader));
 
   let car = null;
   let at = null; // { book, page } that is open
@@ -31,7 +32,7 @@ export function createManual() {
 
   function books() {
     fill(list, h('ul', null, car.manuals.map((book) => {
-      const link = entry(book, 1, h('strong', null, book.title), h('span', null, book.about), h('span', { class: 'meta' }, `${book.pages} sidor, ${book.number}`));
+      const link = entry(book, 1, h('strong', null, book.title), h('span', null, book.about), h('span', { class: 'meta' }, [`${book.pages} sidor`, book.number].filter(Boolean).join(', ')));
       if (isOpen(book)) link.setAttribute('aria-current', 'true');
       return h('li', null, link);
     })));
@@ -62,7 +63,7 @@ export function createManual() {
     // A new frame each time: the PDF viewer does not notice when only the page number changes.
     fill(reader, book.downloaded
       ? h('iframe', { src: bookFile(car, book, page), title: book.title })
-      : h('div', { class: 'message' }, h('h2', null, 'Boken är inte hämtad än'), h('p', null, 'Volvo har upphovsrätten till handböckerna, så de ligger inte i repot. Hämta dem till datorn med det här kommandot och ladda sedan om sidan:'), h('code', null, 'npm run manuals')));
+      : h('div', { class: 'message' }, h('h2', null, 'Boken är inte hämtad än'), h('p', null, 'Handböckerna är skyddade av upphovsrätt, så de ligger inte i repot. Kör det här kommandot, följ det som skrivs ut och ladda sedan om sidan:'), h('code', null, 'npm run manuals')));
   }
 
   return {
@@ -74,10 +75,9 @@ export function createManual() {
         field.value = '';
         fill(reader);
       }
+      head.hidden = !car.manuals.length;
       if (!car.manuals.length) {
-        title.textContent = '';
-        newTab.hidden = true;
-        fill(list, h('p', { class: 'manual-note' }, 'Inga böcker inlagda för den här bilen. Lägg till dem i ', h('code', null, `${car.id}/manuals/manuals.json`), '.'));
+        fill(list, h('p', { class: 'manual-note' }, 'Inga böcker inlagda för den här bilen. Spara dem som PDF i ', h('code', null, `${car.id}/manuals`), ' och kör ', h('code', null, 'npm run manuals'), '.'));
         return;
       }
       const book = car.manuals.find((b) => b.id === bok) ?? at?.book ?? car.manuals[0];

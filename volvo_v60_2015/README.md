@@ -4,7 +4,7 @@
 |---|---|
 | [`car.json`](car.json) | Fakta och mätarställningar, med källa på varje rad |
 | [`notes.md`](notes.md) | Anteckningar: sånt att hålla koll på, service, utrustning |
-| [`manuals/`](manuals/manuals.json) | Lista över bilens handböcker. PDF:erna hämtas med `npm run manuals` |
+| [`manuals/`](manuals/manuals.json) | Lista över bilens handböcker. PDF:erna hämtas med `npm run manuals` och hamnar aldrig i git |
 | [`3d/`](3d/model.js) | 3D-modellen till sprängskissen |
 | `private/` | Kvitton, chassinummer och annat privat. Ligger bara på datorn, aldrig i git |
 

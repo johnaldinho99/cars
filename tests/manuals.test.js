@@ -65,9 +65,9 @@ for (const id of await listCarIds()) {
     const { manuals } = await loadCar(id);
     assert.equal(new Set(manuals.map((m) => m.id)).size, manuals.length);
     for (const m of manuals) {
-      for (const field of ['id', 'title', 'about', 'file', 'pages', 'sha256', 'url']) assert.ok(m[field], `${m.id}: ${field}`);
+      for (const field of ['id', 'title', 'file', 'pages', 'bytes', 'sha256']) assert.ok(m[field], `${m.id}: ${field}`);
       assert.match(m.file, /^[a-z0-9_]+\.pdf$/);
-      assert.match(m.url, /^https:\/\//);
+      if (m.url) assert.match(m.url, /^https:\/\//);
     }
   });
 }

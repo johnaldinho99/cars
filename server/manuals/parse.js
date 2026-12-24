@@ -112,6 +112,8 @@ function articlesPerPage(pages) {
   });
 }
 
+export const countPages = async (bytes) => (await getDocumentProxy(new Uint8Array(bytes))).numPages;
+
 /** @returns {Promise<{pages: number, articles: {title, chapter, page, text, marks}[]}>} */
 export async function parseManual(bytes, { pageOffset = 0 } = {}) {
   const pdf = await getDocumentProxy(new Uint8Array(bytes));
