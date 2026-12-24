@@ -30,6 +30,7 @@ globalThis.document = { createElement: (tag) => new Element(tag), createElementN
 globalThis.matchMedia = () => ({ matches: false });
 
 const { number, unbroken } = await import('../site/js/dom.js');
+const { paintName } = await import('../site/js/info.js');
 const { pageLink, parse, to } = await import('../site/js/links.js');
 const { inline, markAt, markdown } = await import('../site/js/markdown.js');
 const { estimate, perYear } = await import('../site/js/odometer.js');
@@ -79,6 +80,12 @@ test('the odometer is estimated from the last two readings', () => {
   assert.ok(Math.abs(perYear(readings) - 2000) < 20);
   assert.equal(estimate(readings, Date.parse('2025-01-25')), null);
   assert.equal(perYear(readings.slice(0, 1)), null);
+});
+
+test('a paint with a code keeps its capital letters', () => {
+  assert.equal(paintName({ name: 'Savile Grey', code: '492' }), 'Savile Grey (492)');
+  assert.equal(paintName({ name: 'Röd' }), 'röd');
+  assert.equal(paintName({ hex: '#7d8387' }), undefined);
 });
 
 test('the roof box needs its rack', () => {
