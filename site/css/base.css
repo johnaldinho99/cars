@@ -79,6 +79,11 @@ button { cursor: pointer; }
   font: 600 14px/1 var(--sans); font-variant-numeric: tabular-nums;
 }
 
+/* The name of a part in a text, and its number. An inline ring never ends up on a line of its own. */
+.part-link { text-decoration: none; }
+.part-link > :first-child { text-decoration: underline; text-decoration-thickness: inherit; text-underline-offset: 2px; }
+.part-link .ring { display: inline; margin-left: 4px; padding: 1px 6px 2px; font-size: 12px; user-select: none; }
+
 /* A page in the handbook */
 .page-link { white-space: nowrap; font-variant-numeric: tabular-nums; }
 

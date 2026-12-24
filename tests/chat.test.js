@@ -2,10 +2,11 @@
 import assert from 'node:assert/strict';
 import test, { beforeEach } from 'node:test';
 import Anthropic from '@anthropic-ai/sdk';
-import { DEFAULT_MODEL, LIMITS, handleChat, pickArticles, resetLimit } from '../server/chat/chat.js';
+import { DEFAULT_MODEL, LIMITS, handleChat, pickArticles, pickParts, resetLimit } from '../server/chat/chat.js';
 import { carDocuments, placeOf, sectionDocuments } from '../server/chat/documents.js';
-import { contents, gateQuestion } from '../server/chat/prompts.js';
+import { PARTS_TITLE, contents, gateQuestion } from '../server/chat/prompts.js';
 import { createSearch } from '../server/manuals/search.js';
+import { indexParts } from '../server/parts.js';
 
 const car = {
   id: 'saab_900_1993', name: 'Saab 900', plate: 'ABC123', modelYear: 1993, engine: '2.0',
@@ -20,10 +21,15 @@ const articles = [
   { n: 2, title: 'Motorolja', chapter: 'Skötsel', text: 'Oljan kontrolleras med stickan.', page: 80, marks: [[0, 80]], book: 'bok', bookTitle: 'Instruktionsbok' },
   { n: 3, title: 'Radio', chapter: 'Ljud', text: 'Tryck på knappen.', page: 99, marks: [[0, 99]], book: 'bok', bookTitle: 'Instruktionsbok' },
 ];
-const library = { car, articles, search: createSearch(articles) };
+const parts = indexParts([
+  { id: 'batteri', name: 'Startbatteri', info: 'Ett 12 V-batteri.', page: 80 },
+  { id: 'lykta_v', name: 'Strålkastare, vänster', info: 'Lampan byts bakifrån.' },
+  { id: 'lykta_h', name: 'Strålkastare, höger', info: 'Lampan byts bakifrån.' },
+]);
+const library = { car, articles, search: createSearch(articles), parts };
 
 const usage = { input_tokens: 10, output_tokens: 5 };
-const decision = (in_scope, sections = [], stop_reason = 'end_turn') => ({ model: 'fake', stop_reason, usage, content: [{ type: 'text', text: JSON.stringify({ in_scope, sections }) }] });
+const decision = (in_scope, sections = [], { parts = [], stop_reason = 'end_turn' } = {}) => ({ model: 'fake', stop_reason, usage, content: [{ type: 'text', text: JSON.stringify({ in_scope, sections, parts }) }] });
 const say = (text, ...citations) => [
   { type: 'content_block_start', content_block: { type: 'text', text: '' } },
   { type: 'content_block_delta', delta: { type: 'text_delta', text } },
@@ -96,8 +102,8 @@ test('says no to everything else, and then never asks for an answer', async () =
 });
 
 test('an unfinished or missing decision never lets a question through', async () => {
-  for (const stop of ['max_tokens', 'schema_enforcement_failed']) {
-    const fake = fakeClient({ gate: [decision(true, [1], stop)], events: say('Hej') });
+  for (const stop_reason of ['max_tokens', 'schema_enforcement_failed']) {
+    const fake = fakeClient({ gate: [decision(true, [1], { stop_reason })], events: say('Hej') });
     const { events } = await ask('Däcktryck?', fake);
     assert.deepEqual(events, [{ type: 'error', code: 'failed' }]);
     assert.equal(fake.asked.gate.length, 2);
@@ -135,20 +141,57 @@ test('sends the right things to the model', async () => {
   assert.doesNotMatch(JSON.stringify(a), /hemlig kommentar/);
 });
 
-test('works for a car without facts and manuals', async () => {
-  const bare = { car: { id: car.id, name: 'Saab 900', plate: 'ABC123', modelYear: 1993, manuals: [] }, articles: [], search: createSearch([]) };
-  const fake = fakeClient({ gate: [decision(true)], events: say('Det vet jag inte.') });
-  const { events } = await ask('Däcktryck?', fake, { lib: bare });
-  assert.equal(events.at(-1).type, 'done');
-  assert.deepEqual(fake.asked.answer[0].messages.map((m) => m.role), ['user']);
+test('the parts that the gate names can be linked to, on both sides of the car', async () => {
+  const fake = fakeClient({ gate: [decision(true, [], { parts: ['batteri', 'framlykta', 'propeller'] })], events: say('[Batteriet](del:batteri) sitter fram.') });
+  const { events } = await ask('Var sitter batteriet?', fake);
+  assert.deepEqual(events[0].parts, [
+    { id: 'batteri', number: 1, name: 'Startbatteri' },
+    { id: 'lykta_v', number: 2, name: 'Strålkastare, vänster' },
+    { id: 'lykta_h', number: 3, name: 'Strålkastare, höger' },
+  ]);
+  const document = fake.asked.answer[0].messages.at(-1).content.find((c) => c.title === PARTS_TITLE);
+  assert.deepEqual(document.source.content.map((b) => b.text), [
+    '[Startbatteri](del:batteri). Ett 12 V-batteri. Mer i Instruktionsbok, s. 80.',
+    '[Strålkastare, vänster](del:lykta_v), [Strålkastare, höger](del:lykta_h). Lampan byts bakifrån.',
+  ]);
 });
 
-test('without a key it shows the best hits in the manuals and in the car\'s own papers', async () => {
+test('a part that is cited is shown after the statement, unless the statement links to it', async () => {
+  const fake = fakeClient({
+    gate: [decision(true, [], { parts: ['batteri'] })],
+    events: [...say('[Batteriet](del:batteri) ger 12 V.', cite(2, 0)), ...say(' Det räcker.', cite(2, 0))],
+  });
+  assert.deepEqual((await ask('Vad ger batteriet?', fake)).events.slice(1, -1), [
+    { type: 'text', text: '[Batteriet](del:batteri) ger 12 V.' },
+    { type: 'text', text: ' Det räcker.' },
+    { type: 'sources', places: [{ kind: 'part', id: 'batteri', number: 1, name: 'Startbatteri' }] },
+  ]);
+});
+
+test('the parts in earlier answers can still be linked to', () => {
+  const talk = [{ role: 'user', content: 'Och [x](del:batteri)?' }, { role: 'assistant', content: 'Se [lyktan](del:lykta_h) och [en till](del:finns_inte).' }, { role: 'user', content: 'Hur får jag loss den?' }];
+  const titles = (names) => pickParts(library, talk, names).map((p) => p.title);
+  assert.deepEqual(titles([]), ['Strålkastare']);
+  assert.deepEqual(titles(['batteri', 'strålkastare']), ['Startbatteri', 'Strålkastare']);
+});
+
+test('works for a car without facts, manuals and a 3D model', async () => {
+  const bare = { car: { id: car.id, name: 'Saab 900', plate: 'ABC123', modelYear: 1993, manuals: [] }, articles: [], search: createSearch([]), parts: indexParts([]) };
+  const fake = fakeClient({ gate: [decision(true, [], { parts: ['däck'] })], events: say('Det vet jag inte.') });
+  const { events } = await ask('Däcktryck?', fake, { lib: bare });
+  assert.deepEqual(events[0], { type: 'reading', sections: [], parts: [] });
+  assert.equal(events.at(-1).type, 'done');
+  assert.deepEqual(fake.asked.answer[0].messages.map((m) => [m.role, m.content.map((c) => c.type)]), [['user', ['text', 'text']]]);
+});
+
+test('without a key it shows the best hits in the manuals, the car\'s own papers and its parts', async () => {
   const hits = async (question) => (await ask(question, null, { env: {} })).events[0].hits.map(({ title, place }) => [title, place]);
   assert.deepEqual(await hits('Vilket lufttryck?'), [['Däck – lufttryck', { kind: 'page', book: 'bok', page: 20 }]]);
   assert.deepEqual(await hits('Är det dags att byta kamkedja?'), [['Service', { kind: 'info' }]]);
   assert.deepEqual(await hits('Vilken motorolja?'), [['Motorolja', { kind: 'page', book: 'bok', page: 80 }], ['Motorolja', { kind: 'page', book: 'bok', page: 80 }]]);
   assert.deepEqual(await hits('Hur kokar jag ägg?'), []);
+  const [found] = (await ask('Var sitter strålkastaren?', null, { env: {} })).events;
+  assert.deepEqual(found, { type: 'search_only', hits: [], parts: [{ id: 'lykta_v', number: 2, name: 'Strålkastare, vänster' }] });
 });
 
 test('refuses other sites, other formats, unknown cars and too much text', async () => {

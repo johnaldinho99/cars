@@ -31,8 +31,8 @@ globalThis.matchMedia = () => ({ matches: false });
 
 const { number, unbroken } = await import('../site/js/dom.js');
 const { paintName } = await import('../site/js/info.js');
-const { pageLink, parse, to } = await import('../site/js/links.js');
-const { inline, markAt, markdown } = await import('../site/js/markdown.js');
+const { pageLink, parse, partLink, to } = await import('../site/js/links.js');
+const { inline, markAt, markdown, withoutHalfLink } = await import('../site/js/markdown.js');
 const { estimate, perYear } = await import('../site/js/odometer.js');
 const { createParts } = await import('../site/js/parts.js');
 const { toggle } = await import('../site/js/viewer/systems.js');
@@ -56,6 +56,20 @@ test('page numbers and marks in a text become links', () => {
   const on = { page: (n, text) => (n < 400 ? `[${text}]` : null), mark: (n) => `(${n})` };
   assert.equal(inline(`Se s. 329${markAt(0)} och s. 999.`, on).join(''), 'Se [s. 329](0) och s. 999.');
   assert.equal(inline('Se s. 329.').join(''), 'Se s. 329.');
+});
+
+test('parts in a text become links, but only the ones that exist', () => {
+  const on = { part: (id, words) => (id === 'batteri' ? `<${words.join('')}>` : null) };
+  assert.equal(inline('Lyft ut [batteriet](del:batteri) och [**en** annan](del:finns_inte).', on).join(''), 'Lyft ut <batteriet> och <strong>en</strong> annan.');
+  assert.equal(inline('Lyft ut [batteriet](del:batteri).').join(''), 'Lyft ut batteriet.');
+  const battery = { id: 'batteri', number: 5, name: 'Startbatteri' };
+  assert.equal(String(partLink({ id: 'x' }, battery, ['batteriet'])), '<a class="part-link" title="Visa på bilen: Startbatteri" href="#/x/sprangskiss?del=batteri"><span>batteriet</span><span class="ring" aria-hidden="true">5</span></a>');
+  assert.match(String(partLink({ id: 'x' }, battery)), /><span>del 5<\/span><\/a>$/);
+});
+
+test('a link that is still being written shows its words only', () => {
+  for (const half of ['Ta ut [batt', 'Ta ut [batteri](', 'Ta ut [batteri](del:batt']) assert.match(withoutHalfLink(half), /^Ta ut batt(eri)?$/, half);
+  for (const whole of ['Ta ut [batteri](del:batteri)', 'Ta ut [batteri](del:batteri). Sedan', 'Kod [A] först']) assert.equal(withoutHalfLink(whole), whole);
 });
 
 test('addresses within the site can be read back', () => {

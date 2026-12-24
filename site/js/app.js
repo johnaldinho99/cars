@@ -71,4 +71,7 @@ async function route() {
 }
 
 window.addEventListener('hashchange', route);
+// A link to the part that is already chosen does not change the address, but the car may have been
+// turned and zoomed since.
+document.addEventListener('click', (e) => e.target.closest('a[href^="#"]')?.getAttribute('href') === location.hash && route());
 await route();

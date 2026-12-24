@@ -1,7 +1,8 @@
 // Addresses within the site: #/<car>/<view>?<what>
 import { h } from './dom.js';
 
-const phone = matchMedia('(max-width: 860px)');
+/** On a phone the chat covers the page, and a PDF opens in a tab of its own. */
+export const phone = matchMedia('(max-width: 860px)');
 
 export function to(carId, view, query) {
   const what = new URLSearchParams(Object.entries(query ?? {}).filter(([, v]) => v != null && v !== '')).toString();
@@ -12,6 +13,12 @@ export function parse(hash) {
   const [path, query] = hash.replace(/^#\/?/, '').split('?');
   const [car, view] = path.split('/');
   return { car, view, query: Object.fromEntries(new URLSearchParams(query)) };
+}
+
+/** A link that shows a part on the car: words from a text with the part's number after them, or just "del 123". */
+export function partLink(car, { id, number, name }, words) {
+  return h('a', { class: 'part-link', title: `Visa på bilen: ${name}`, href: to(car.id, 'sprangskiss', { del: id }) },
+    h('span', null, words ?? `del ${number}`), words && h('span', { class: 'ring', 'aria-hidden': 'true' }, String(number)));
 }
 
 /** The PDF itself, opened at a printed page and without the browser's own page list. */
