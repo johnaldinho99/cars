@@ -10,7 +10,7 @@ En sida där varje bil i familjen har en egen flik med fakta, handbok, sprängsk
 |---|---|---|
 | Struktur | En mapp per bil i roten, `märke_modell_årsmodell` | Handbok, fakta och 3D-modell för en bil ligger alltid ihop |
 | Teknik | HTML, CSS och JavaScript utan byggsteg, liten Node-server | Lite att underhålla. Servern behövs för att nyckeln inte får nå webbläsaren |
-| Sprängskiss | Three.js, modellen byggd i kod, 702 delar | Varje del kan få namn, text och sida i handboken, och inget behöver licensieras |
+| Sprängskiss | Three.js, modellen byggd i kod, 719 delar och 41 till för takräcke och takbox | Varje del kan få namn, text och sida i handboken, och inget behöver licensieras |
 | Streckade linjer | Ritas ovanpå 3D-bilden, inte som en egen modell | Fungerar för alla bilar och följer med när bilen dras isär |
 | Chatt | Två anrop, först en grind och sedan svaret. Claude Opus 5.6 | Det som inte gäller bilen stoppas innan något svar skrivs |
 | Handböcker | Listas i git, PDF:erna bara på datorn | Volvo har upphovsrätten |

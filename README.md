@@ -6,6 +6,8 @@ Lokal sida för familjens bilar: fakta med källor, handböcker med sökning, en
 |---|---|
 | ![Sprängskissen i bilens färg](docs/sprangskiss-farg.webp) | ![Sprängskissen i streckade linjer](docs/sprangskiss-linjer.webp) |
 
+Takräcke och takbox är tillval i sprängskissen. Kryssrutorna ovanför bilen sätter på dem.
+
 ## Kom igång
 
 Kräver Node 22.12 eller senare.
@@ -108,7 +110,7 @@ Chatten arbetar i två steg:
 | Handböcker | Volvo, via Internet Archive | `<bil>/manuals/`, PDF:erna ignoreras av git |
 | Sökindex | Byggs av handböckerna, 745 artiklar för V60 | `.cache/`, ignoreras av git |
 | Chattens svar | [Claude API](https://platform.claude.com/docs/en/about-claude/pricing). Uppskattat 3–5 cent per fråga, 8–10 för den första på fem minuter | Sparas inte här. Anthropic [sparar i 30 dagar](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention) |
-| 3D-modell | Egen, byggd i kod efter handbokens mått och bilder | `<bil>/3d/` |
+| 3D-modell | Egen, byggd i kod efter handbokens mått och bilder och efter foton av bilen | `<bil>/3d/` |
 
 ## Kända begränsningar
 

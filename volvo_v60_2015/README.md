@@ -21,11 +21,14 @@
 
 ## 3D-modellen
 
-Modellen är egen och byggd i kod efter handbokens mått och bilder, inte efter Volvos ritningar. Yttre mått stämmer med s. 403. Delar som inte syns i handboken är förenklade. En del av utrustningen är antagen, till exempel dubbla batterier för Start/Stop.
+Modellen är egen och byggd i kod efter handbokens mått och bilder, inte efter Volvos ritningar. Yttre mått stämmer med s. 403. Kaross, lampor, fälgar, dragkrok, takräcke och takbox är avstämda mot foton av bilen. Delar som inte syns i handboken är förenklade. En del av utrustningen är antagen, till exempel dubbla batterier för Start/Stop.
 
 | Fil | Bygger |
 |---|---|
 | `model.js` | Startpunkten, kör stegen i ordning |
 | `layout.js` | Hur långt varje grupp åker när bilen dras isär |
 | `skins.js`, `lines.js` | Karossens ytor och linjer som panelerna skärs ur |
-| övriga | En fil per område: motor, dörrar, inredning och så vidare |
+| `front.js`, `exterior.js`, `doors.js`, `rear.js` | Karossen framifrån och bakåt |
+| `towbar.js` | Dragkroken |
+| `rack.js`, `roofbox.js` | Takräcket och takboxen, som är avslagna från början |
+| övriga | En fil per område: motor, lampor, inredning och så vidare |
