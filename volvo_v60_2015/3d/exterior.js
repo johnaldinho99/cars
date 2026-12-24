@@ -3,7 +3,7 @@
 export function exterior(model, ctx) {
   const { apart } = ctx;
   const { kit, skins, lines: L } = ctx;
-  const { merge, mirror, both, polygon, rim, grow, mv, rot, box, cyl, ring, lathe, extrude, frameOn, rrect, sweep, pipe, rod, loft, stick, lettering, ball, lerp } = kit;
+  const { merge, mirror, both, polygon, rim, grow, mv, rot, box, cyl, ring, lathe, extrude, frameOn, rrect, sweep, pipe, rod, loft, stick, lettering, ball, bolts, lerp } = kit;
   const { lower, house, roof, hood } = skins;
   const { G, end } = L;
   const lowerC = lower.coarse(2);
@@ -285,7 +285,15 @@ export function exterior(model, ctx) {
   back.add('emblem_volvo', 'Bokstäverna VOLVO', { chrome: letters }, { ex: [760, 160, 0] });
   back.add('emblem_modell', 'Modellbeteckning V60 och D2', { chrome: [stick(lettering('V60', 26, { stroke: 5, depth: 3 }), lower.on(end - 470, 700), [0, 1, 0], 2), stick(lettering('D2', 26, { stroke: 5, depth: 3 }), lower.on(-(end - 470), 700), [0, 1, 0], 2)] }, { ex: [760, -200, 0], info: 'D2 är den mindre dieselmotorn: 1,6 liter och 115 hk.', page: 407 });
   // Mechanics of the tailgate
-  back.add('bakluckelas', 'Baklucklås', { black_steel: mv(box(46, 62, 96, 6), 3560, 672, 0), steel: mv(extrude([[-14, -20], [14, -20], [14, 0], [5, 12], [-5, 12], [-14, 0]], 8, { axis: 'x' }), 3560, 636, 0) }, { ex: [-60, -260, 0] });
+  back.add('bakluckelas', 'Baklucklås', {
+    plastic: [mv(box(26, 50, 92, 6), 3566, 676, 0), mv(cyl(14, 48, 'z'), 3562, 700, -10), mv(box(18, 16, 24, 3), 3566, 690, 54)],
+    steel: [
+      // A plate with a slot for the loop in the body, and the claw that grips it.
+      mv(extrude([[-46, 30], [46, 30], [46, -34], [9, -34], [9, -4], [-9, -4], [-9, -34], [-46, -34]], 4, { axis: 'x', r: 4 }), 3550, 668, 0),
+      bolts([[3548, 690, -36], [3548, 690, 36], [3548, 644, -32], [3548, 644, 32]], 7, 12, '-x'),
+    ],
+    black_steel: mv(extrude([[-20, 2], [-12, 16], [6, 18], [18, 8], [20, -16], [12, -18], [10, -2], [2, 5], [-6, 1], [-8, -14], [-17, -12]], 6, { axis: 'x', r: 2 }), 3544, 660, 0),
+  }, { ex: [-60, -260, 0], info: 'Klon griper om en bygel i karossen när luckan stängs.' });
   const strut = [[3090, 1240, 516], [3330, 1010, 560], [3410, 936, 566]];
   back.pair('baklucka_gasfjader', 'Gasfjäder, baklucka', { black_steel: rod(strut[0], strut[1], 11), steel: [rod(strut[1], strut[2], 5), mv(ball(9), ...strut[0]), mv(ball(9), ...strut[2])] }, { ex: [-100, 0, 260] });
   back.pair('baklucka_gangjarn', 'Gångjärn, baklucka', { steel: [mv(extrude([[0, 0], [70, -6], [128, -34], [132, -22], [76, 8], [0, 14]], 34, { r: 5 }), 3036, 1326, 360), mv(cyl(8, 46, 'z'), 3048, 1326, 360)] }, { ex: [-150, 420, 60] });

@@ -94,7 +94,12 @@ export function chassis(model, ctx) {
 
   // ================================================================ brake hydraulics
   const hy = model.group('bromsar', apart.brakeServo);
-  hy.add('bromsservo', 'Bromsservo', { black_steel: mv(lathe([[0, -44], [40, -44], [112, -22], [126, 4], [126, 12], [112, 38], [50, 52], [0, 52]], { axis: 'x', seg: 48 }), 286, 760, 355), steel: mv(cyl(6, 90, 'x'), 356, 760, 355) }, { ex: [0, 0, 0], info: 'Använder undertryck från vakuumpumpen för att förstärka kraften från bromspedalen.' });
+  hy.add('bromsservo', 'Bromsservo', {
+    // Two pressed halves, folded together at the rim.
+    black_steel: [mv(lathe([[0, -44], [40, -44], [48, -38], [70, -36], [80, -30], [112, -22], [123, 2], [123, 14], [112, 38], [84, 44], [74, 50], [50, 52], [0, 52]], { axis: 'x', seg: 48 }), 286, 760, 355), mv(ring(128, 118, 9, 'x', { seg: 48 }), 294, 760, 355)],
+    steel: [mv(cyl(6, 90, 'x'), 356, 760, 355), bolts([[338, 800, 315], [338, 800, 395], [338, 720, 315], [338, 720, 395]], 8, 24, '+x')],
+    plastic: [mv(cyl(9, 26, 'x'), 246, 824, 330), mv(ring(14, 8, 6, 'x'), 258, 824, 330)],
+  }, { ex: [0, 0, 0], info: 'Använder undertryck från vakuumpumpen för att förstärka kraften från bromspedalen.' });
   hy.add('huvudcylinder', 'Huvudbromscylinder', { alu: [mv(cyl(19, 160, 'x'), 166, 764, 355), mv(box(60, 26, 60, 5), 214, 764, 355)], steel: [mv(cyl(5, 16, 'z'), 196, 764, 380), mv(cyl(5, 16, 'z'), 136, 764, 380)] }, { ex: [-210, 0, 0], info: 'Delar upp bromstrycket i två separata kretsar.' });
   hy.add('bromsvatskebehallare', 'Behållare för broms- och kopplingsvätska', { tank: mv(loft([atY(0, rrect(130, 62, 12)), atY(30, rrect(150, 78, 14)), atY(72, rrect(150, 78, 14)), atY(84, rrect(120, 60, 12))]), 172, 798, 355), black_steel: [mv(cyl(26, 20, 'y', { seg: 20 }), 150, 892, 355)] }, { ex: [-210, 190, 0], page: 362, info: 'Kvalitet DOT 4, cirka 0,6 liter. Nivån ska ligga mellan MIN och MAX.' });
   hy.add('abs_enhet', 'ABS- och antisladdenhet', { alu: mv(box(96, 92, 100, 4), -300, 588, 500), plastic: mv(box(44, 92, 108, 5), -372, 588, 500), black_steel: mv(cyl(26, 74, 'x'), -214, 584, 500), steel: [0, 1, 2, 3, 4, 5].map((k) => mv(cyl(5, 14, 'y'), -332 + (k % 3) * 28, 640, 480 + (k > 2 ? 34 : 0))) }, { ex: [-420, -60, 180], system: 'el', info: 'Reglerar trycket till varje hjul när ABS eller antisladd griper in.', page: 294 });

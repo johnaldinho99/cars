@@ -19,7 +19,7 @@ export function structure(model, ctx) {
   body.add('golv_fram', 'Golvplåt fram med kardantunnel', { shell: frontFloor.cut(() => -1, { edge: 6 }) }, { ex: [0, -420, 0], info: 'Tunneln styvar upp golvet och ger plats för avgasröret.' });
   const rearFloor = skinFrom((u, v) => {
     const x = lerp(1936, 3550, v);
-    const z = lerp(-640, 640, u);
+    const z = lerp(-1, 1, u) * (640 - 95 * smoothstep(3280, 3550, x)); // narrower where the bumper curves in
     const kick = 212 + 150 * smoothstep(1936, 2030, x) + 100 * smoothstep(2300, 2460, x);
     const well = 168 * (1 - smoothstep(255, 315, Math.hypot(x - 3120, z)));
     return [x, kick + tunnel(z, 190 * (1 - smoothstep(1940, 2040, x)), 170) - well + beads(x * 0.8, z * 0.9) * smoothstep(2520, 2600, x) * (Math.hypot(x - 3120, z) > 340 ? 1 : 0), z];

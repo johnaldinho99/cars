@@ -3,7 +3,7 @@
 export function underbody(model, ctx) {
   const { apart } = ctx;
   const { kit } = ctx;
-  const { mv, box, cyl, ring, lathe, extrude, rrect, disc, sweep, loft, pipe, rod, both, aim, atX, atZ, skinFrom, smoothstep, lerp, bellows } = kit;
+  const { mv, box, cyl, ring, lathe, extrude, rrect, disc, sweep, loft, pipe, rod, both, aim, around, torus, atX, atZ, skinFrom, smoothstep, lerp, bellows } = kit;
 
   // ================================================================ exhaust
   const ex = model.group('avgas', apart.exhaust);
@@ -58,7 +58,11 @@ export function underbody(model, ctx) {
   fu.add('tankband', 'Spännband, bränsletank', { zinc: both([sweep([[2030, 342, 330], [2024, 260, 330], [2060, 190, 330], [2250, 184, 330], [2440, 190, 330], [2476, 260, 330], [2470, 342, 330]], [[-18, 0], [18, 0], [18, 2], [-18, 2]], { up: [0, 0, 1] })]) }, { ex: [0, -230, 0] });
   fu.add('tankarmatur', 'Tankarmatur med nivågivare', { plastic: [mv(cyl(62, 14, 'y', { seg: 36 }), 2240, 346, -330), mv(cyl(44, 110, 'y', { seg: 28 }), 2240, 284, -330)], steel: [rod([2280, 270, -330], [2350, 236, -300], 2.2), mv(ring(68, 58, 6, 'y'), 2240, 354, -330)], foam: mv(box(44, 18, 26, 6), 2360, 232, -296) }, { ex: [0, 330, 0], info: 'Suger upp bränslet och mäter hur mycket som finns kvar.' });
   fu.add('pafyllningsror', 'Påfyllningsrör', { plastic: pipe([[2430, 300, -470], [2480, 420, -560], [2560, 620, -720], [2700, 790, -806], [2860, 842, -826], [2896, 846, -836]], 26, { smooth: 40, radial: 16 }), rubber: aim(ring(32, 26, 60, 'y').translate(0, 30, 0), [2432, 306, -474], [2476, 412, -552]) }, { ex: [180, 220, -420], page: 302 });
-  fu.add('tanklock', 'Tanklock', { black_steel: [aim(cyl(32, 22, 'y', { seg: 28 }), [2904, 846, -846], [2906, 847, -900]), aim(mv(box(50, 14, 10, 3), 0, 16, 0), [2904, 846, -846], [2906, 847, -900])] }, { ex: [240, 220, -760], page: 302 });
+  const cap = [[2904, 846, -846], [2906, 847, -900]]; // where it sits and which way it points
+  fu.add('tanklock', 'Tanklock', {
+    plastic: [cyl(30, 20, 'y'), mv(ring(34, 26, 9, 'y'), 0, 8), around(mv(box(3, 9, 5, 1), 33.6, 8, 0), 26, 'y'), mv(box(54, 14, 10, 4), 0, 16, 0)].map((g) => aim(g, ...cap)),
+    rubber: aim(mv(torus(27, 3, 'y'), 0, -8), ...cap),
+  }, { ex: [240, 220, -760], page: 302 });
   fu.add('branslefilter', 'Bränslefilter', { plastic: [mv(cyl(46, 118, 'y', { seg: 32 }), 250, 742, 190), mv(cyl(50, 22, 'y', { seg: 32 }), 250, 812, 190)], steel: [rod([232, 826, 190], [232, 848, 190], 6), rod([268, 826, 190], [268, 848, 190], 6)], blue: mv(cyl(10, 24, 'y'), 250, 676, 190) }, { ex: [-120, 2350, 320], page: 305, info: 'Renar dieseln och skiljer av kondensvatten.' });
   fu.add('bransleror', 'Bränsleledningar', { black_steel: [pipe([[2210, 354, -330], [2140, 372, -300], [2000, 300, -286], [1900, 200, -280], [1200, 184, -290], [560, 196, -300], [400, 330, -250], [330, 620, -60], [262, 848, 150], [232, 850, 190]], 4, { smooth: 80 }), pipe([[2230, 354, -318], [2150, 376, -286], [2000, 310, -270], [1900, 206, -264], [1200, 190, -274], [570, 202, -284], [416, 340, -236], [350, 630, -46], [290, 852, 150], [268, 850, 190]], 4, { smooth: 80 })] }, { ex: [-60, 210, -120], info: 'Matar fram diesel till motorn och tar tillbaka överskottet.' });
 }

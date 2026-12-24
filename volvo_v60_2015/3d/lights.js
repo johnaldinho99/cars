@@ -13,7 +13,12 @@ export function lights(model, ctx) {
   const h = model.sides('belysning', apart.headlamps);
   const lamp = (d) => (x, y, z, s) => Math.max(L.lamp(s, y) - d, front(x));
   h.add('stralkastare_glas', 'Strålkastare, glas', { lens: lower.cut(lamp(-1), { edge: 26 }), gloss: frameOn((s, y, inset) => lower.on(s, y, inset), L.lamp.points, { width: 8, grow: -3, lift: -3, depth: 14 }) }, { ex: [-520, 40, 0], page: 365, info: 'Klar plastlins. Hela strålkastaren lyfts ut framåt när en lampa ska bytas.' });
-  h.add('stralkastare_hus', 'Strålkastare, hus', { plastic: [lampC.cut(lamp(-6), { inset: 24, edge: 120, edgeLean: 10, face: false }), lampC.cut(lamp(-10), { inset: 142, edge: 0 })], grey: [stick(mv(box(120, 80, 40, 8), 0, 0, -20), lower.on(820, 700, 140)), stick(cyl(38, 30, 'z'), lower.on(620, 660, 150))] }, { ex: [140, 0, 0], page: 365 });
+  h.add('stralkastare_hus', 'Strålkastare, hus', {
+    plastic: [lampC.cut(lamp(-6), { inset: 24, edge: 120, edgeLean: 10, face: false }), lampC.cut(lamp(-10), { inset: 142, edge: 0 })],
+    grey: [stick(mv(box(120, 80, 40, 8), 0, 0, -20), lower.on(820, 700, 140)), stick(cyl(38, 30, 'z'), lower.on(620, 660, 150))],
+    // A seal behind the gap to the bumper and the wing, which keeps the engine bay out of sight.
+    rubber: frameOn((s, y, inset) => lower.on(s, y, inset), L.lamp.points, { width: 13, grow: 6, lift: -27, depth: 32 }),
+  }, { ex: [140, 0, 0], page: 365 });
   const forward = (s, y, inset) => ({ p: lower.on(s, y, inset).p, n: [-1, 0, 0.12] });
   const bowl = (r, d) => lathe([[8, -d], [r * 0.5, -d * 0.82], [r * 0.85, -d * 0.4], [r, 0], [r + 3, 0], [r + 3, -4]], { axis: 'z', seg: 36, crease: 40 });
   h.add('stralkastare_halvljus', 'Strålkastare, halvljus', {

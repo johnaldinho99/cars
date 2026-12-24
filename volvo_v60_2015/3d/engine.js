@@ -5,7 +5,7 @@
 export function engine(model, ctx) {
   const { apart } = ctx;
   const { kit } = ctx;
-  const { mv, rot, box, cyl, ring, lathe, extrude, disc, rrect, sweep, loft, pipe, rod, bolt, bolts, belt, pulley, gear, coil, aim, atY, atZ, lerp, around, torus, stick, lettering } = kit;
+  const { mv, rot, box, cyl, ring, lathe, extrude, disc, rrect, sweep, loft, pipe, rod, bolt, bolts, belt, pulley, gear, coil, aim, atX, atY, atZ, lerp, around, torus, stick, lettering } = kit;
 
   // Crankshaft axis along z. Timing belt on the car's right side, gearbox on the left.
   const X = -175;
@@ -179,7 +179,11 @@ export function engine(model, ctx) {
   const fins = Array.from({ length: 12 }, (_, k) => tz(66, 58, alt[0], alt[1], -430 + k * 10, -426 + k * 10, { seg: 32, bevel: 0.6 }));
   a.add('generator', 'Generator', { alu: [cz(60, alt[0], alt[1], -440, -306, { seg: 32 }), fins, mv(box(26, 60, 90, 5), alt[0] + 62, alt[1] - 10, -380)], black_steel: [mv(pulley(27, 24, { bore: 8, grooves: 6 }), alt[0], alt[1], A), cz(8, alt[0], alt[1], A, -436)], plastic: [cz(50, alt[0], alt[1], -306, -284), mv(box(40, 22, 26, 4), alt[0], alt[1] + 44, -296)], copper: tz(56, 42, alt[0], alt[1], -400, -346) }, { ex: [-280, 130, 120], system: 'el', info: 'Laddar batteriet när motorn är igång.' });
   a.add('ac_kompressor', 'AC-kompressor', { alu: [cz(56, ac[0], ac[1], -440, -270, { seg: 32 }), mv(box(40, 70, 64, 8), ac[0] + 48, ac[1] + 26, -350), mv(box(56, 36, 60, 8), ac[0] - 8, ac[1] + 58, -316)], black_steel: [mv(pulley(56, 26, { bore: 20, grooves: 6 }), ac[0], ac[1], A), cz(34, ac[0], ac[1], A - 14, A - 8), cz(9, ac[0], ac[1], A, -438)], steel: bolts([[ac[0] - 40, ac[1] - 34, -270], [ac[0] + 40, ac[1] - 34, -270], [ac[0] - 40, ac[1] + 34, -270], [ac[0] + 40, ac[1] + 34, -270]], 8, 12, '+z') }, { ex: [-280, -190, 120], system: 'klimat', info: 'Trycker runt köldmediet i luftkonditioneringen.' });
-  a.add('faste_generator', 'Fäste för generator och kompressor', { alu: [mv(extrude([[X - 100, 420], [X - 100, 690], [X - 126, 700], [X - 130, 560], [X - 122, 420]], 90, { r: 6 }), 0, 0, -370)] }, { ex: [-60, 0, 300] });
+  a.add('faste_generator', 'Fäste för generator och kompressor', { alu: [
+    [-409, -331].map((z) => mv(extrude([[X - 98, 420], [X - 98, 690], [X - 126, 702], [X - 134, 640], [X - 116, 600], [X - 116, 520], [X - 134, 480], [X - 122, 420]], 12, { r: 6, holes: [disc(X - 118, 672, 5.5, 20), disc(X - 118, 452, 5.5, 20)] }), 0, 0, z)),
+    mv(extrude(rrect(70, 262, 6), 8, { axis: 'x', holes: [rrect(40, 60, 12, 0, 62), rrect(40, 60, 12, 0, -62)] }), X - 102, 555, -370),
+    [440, 555, 670].map((y) => mv(box(20, 9, 70, 2), X - 110, y, -370)),
+  ], steel: bolts([[X - 106, 555, -392], [X - 106, 555, -348], [X - 106, 455, -370], [X - 106, 655, -370]], 8, 16, '-x') }, { ex: [-60, 0, 300] });
 
   // ================================================================ hot side: manifold and turbo (towards the bulkhead)
   const hot = e.group([520, 330, 0]);
@@ -191,7 +195,13 @@ export function engine(model, ctx) {
     const w = (i / 29) * 2 * Math.PI * 0.94;
     return [TX + (R + lerp(r0, r1, i / 29) * 0.4) * Math.cos(w), 650 + (R + lerp(r0, r1, i / 29) * 0.4) * Math.sin(w), z];
   }), (k) => lerp(r0, r1, k), { smooth: 0, radial: 14 });
-  hot.add('turbo_turbinhus', 'Turbo, turbinhus', { iron: [scroll(34, 9, 21, -262), tz(40, 22, TX, 650, -286, -246), tz(34, 27, TX, 650, -320, -284), mv(box(64, 44, 50, 6), TX - 44, 646, -256)] }, { ex: [0, 0, -190], info: 'Avgaserna driver turbinhjulet.' });
+  // The gases enter through a square flange with a screw in each corner.
+  const corners = [[-21, -21], [21, -21], [21, 21], [-21, 21]];
+  const inlet = [
+    mv(extrude(rrect(58, 58, 11), 9, { axis: 'x', holes: [rrect(30, 30, 9), ...corners.map(([a, b]) => disc(a, b, 4.6, 20))] }), TX - 66, 648, -258),
+    loft([[TX - 63, 42, 42, 12], [TX - 48, 36, 40, 14], [TX - 18, 28, 44, 13]].map(([x, w, ht, r]) => atX(x, rrect(w, ht, r, -258, 648)))),
+  ];
+  hot.add('turbo_turbinhus', 'Turbo, turbinhus', { iron: [scroll(34, 9, 21, -262), tz(40, 22, TX, 650, -286, -246), tz(34, 27, TX, 650, -314, -284), tz(39, 27, TX, 650, -321, -313), inlet], steel: bolts(corners.map(([a, b]) => [TX - 71, 648 + b, -258 + a]), 7, 18, '-x') }, { ex: [0, 0, -190], info: 'Avgaserna driver turbinhjulet.' });
   hot.add('turbo_lagerhus', 'Turbo, lagerhus', { iron: [cz(30, TX, 650, -244, -196), tz(44, 24, TX, 650, -246, -240), tz(44, 24, TX, 650, -200, -194), cy(9, TX, -220, 676, 704), cy(9, TX, -220, 596, 624)] }, { ex: [0, 0, 0], info: 'Axeln smörjs av motoroljan. Låt motorn gå på tomgång en kort stund efter hård körning.' });
   hot.add('turbo_kompressorhus', 'Turbo, kompressorhus', { alu: [scroll(36, 9, 20, -176), tz(44, 24, TX, 650, -196, -164), tz(30, 25, TX, 650, -166, -128), mv(cyl(19, 60, 'y'), TX + 44, 700, -176)] }, { ex: [0, 0, 190], info: 'Trycker in mer luft i motorn, så att den kan förbränna mer bränsle.' });
   const wheel = (z, dir, r0, r1) => [aim(lathe([[0, 0], [r0, 0], [r0 * 0.5, 9], [r1 * 0.45, 24], [0, 26]], { axis: 'y', seg: 28 }), [TX, 650, z], [TX, 650, z + dir * 10]), around(mv(rot(box(r0 * 0.62, 1.6, 20, 0.3), 0, 24, 0), r0 * 0.56, 0, z + dir * 11 - 0), 11).translate(TX, 650, 0)];
