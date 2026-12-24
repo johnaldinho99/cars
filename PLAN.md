@@ -24,5 +24,5 @@ En sida där varje bil i familjen har en egen flik med fakta, handbok, sprängsk
 1. Sidan med V60:an ✅
 2. Skapa API-nyckeln och kör `npm run chat:check`
 3. Fyll i det som saknas om V60:an, se bilens `private/notes.md`
-4. Publicera på GitHub: publikt repo, skyddad `main`, automatisk radering av mergade branches
+4. Publicera på GitHub: publikt repo, skyddad `main`, automatisk radering av mergade branches ✅
 5. Fler bilar
