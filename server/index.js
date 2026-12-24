@@ -17,7 +17,8 @@ const VENDOR = [
   [/^\/vendor\/three\/((?:build|examples\/jsm)\/.+\.js)$/, 'three'],
 ];
 const LOCAL_HOST = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
-// Only these parts of a car folder are served. private/ never is.
+// Only these parts of a car folder are served. The files in private/ never are: the page gets what it
+// shows from them through the API.
 const CAR_FILE = /^\/cars\/([a-z0-9_]+)\/((?:3d|images)\/.+|manuals\/[^/]+\.pdf)$/;
 
 function sendJson(res, status, body) {

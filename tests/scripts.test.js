@@ -97,5 +97,8 @@ test('the library is read again when a file has been edited', async () => {
   await writeFile(notes, 'Kamkedjan byttes 2020.');
   await utimes(notes, 1, 1);
   assert.equal((await getLibrary('saab_95_1965', root)).car.notes, 'Kamkedjan byttes 2020.');
+  await mkdir(path.join(root, 'saab_95_1965', 'private'));
+  await writeFile(path.join(root, 'saab_95_1965', 'private', 'car.json'), '{ "plate": "QVI123" }');
+  assert.equal((await getLibrary('saab_95_1965', root)).car.plate, 'QVI123');
   assert.equal(await getLibrary('saab_finns_inte', root), null);
 });

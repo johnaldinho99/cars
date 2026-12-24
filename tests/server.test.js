@@ -23,6 +23,11 @@ before(async () => {
   await write('saab_900_1993/manuals/bok.pdf', '0123456789');
   await write('saab_900_1993/manuals/manuals.json', '[]');
   await write('saab_900_1993/private/kvitto.svg', 'hemligt');
+  await write('saab_900_1993/private/manuals/kvitto.pdf', 'hemligt');
+  await write('volvo_140_1970/car.json', JSON.stringify({ name: 'Volvo 140', plate: 'ABC123', label: 'Exempelbil', modelYear: 1970 }));
+  await write('volvo_140_1970/notes.md', '## Rost\n\nTitta i hjulhusen.');
+  await write('volvo_140_1970/private/car.json', JSON.stringify({ plate: 'QVI123', label: 'Min bil' }));
+  await write('volvo_140_1970/private/notes.md', '## Rost\n\nLagad 2020.');
   await write('saab_900_1993/3d/model.js', 'export const build = () => {};');
   await write('not_a_car/readme.txt', '');
   await write('_template/car.json', '{}');
@@ -42,7 +47,10 @@ const raw = (url, headers) => new Promise((done, fail) => http.get(`${base}`, { 
 
 test('lists only folders that hold a car', async () => {
   const cars = await (await fetch(`${base}/api/cars`)).json();
-  assert.deepEqual(cars, [{ id: 'saab_900_1993', name: 'Saab 900', plate: 'ABC123', label: 'Provbil', modelYear: 1993, has3d: true }]);
+  assert.deepEqual(cars, [
+    { id: 'saab_900_1993', name: 'Saab 900', plate: 'ABC123', label: 'Provbil', modelYear: 1993, has3d: true },
+    { id: 'volvo_140_1970', name: 'Volvo 140', plate: 'QVI123', label: 'Min bil', modelYear: 1970, has3d: false },
+  ]);
 });
 
 test('gives one car, or 404', async () => {
@@ -53,6 +61,18 @@ test('gives one car, or 404', async () => {
   assert.equal((await fetch(`${base}/api/cars/finns_inte`)).status, 404);
   assert.equal((await fetch(`${base}/api/cars/_template`)).status, 404);
   assert.equal((await fetch(`${base}/api/cars/${encodeURIComponent('../server')}`)).status, 404);
+});
+
+test('puts the private facts and notes on top of the public ones', async () => {
+  const car = await (await fetch(`${base}/api/cars/volvo_140_1970`)).json();
+  assert.deepEqual([car.plate, car.label, car.notes], ['QVI123', 'Min bil', '## Rost\n\nTitta i hjulhusen.\n\nLagad 2020.']);
+});
+
+test('never gives a file in private/', async () => {
+  const ways = ['private/car.json', 'private/notes.md', 'private/', 'private', 'PRIVATE/car.json', 'Private/notes.md', '/private/car.json', './private/car.json', '3d/../private/car.json', '3d/%2e%2e/private/car.json', '3d/.%2e/private/car.json',
+    '3d/%252e%252e/private/car.json', '3d/..%2fprivate%2fcar.json', '3d/..%5cprivate%5ccar.json', '3d/...//private/car.json', '3d//../private/car.json', 'images/..;/private/car.json', 'manuals/../private/manuals/kvitto.pdf', 'manuals/%2e%2e%2fprivate%2fmanuals%2fkvitto.pdf', 'private/manuals/kvitto.pdf', 'private/car.json::$DATA', 'private%00/car.json', 'PRIVAT~1/car.json'];
+  for (const car of ['saab_900_1993', 'volvo_140_1970']) for (const way of ways) assert.equal(await raw(`/cars/${car}/${way}`), 404, `${car}/${way}`);
+  for (const way of ['/volvo_140_1970/private/car.json', '/../volvo_140_1970/private/car.json', '/api/cars/volvo_140_1970/private/car.json', '/api/cars/volvo_140_1970/private', '/vendor/three/../../volvo_140_1970/private/car.json']) assert.equal(await raw(way), 404, way);
 });
 
 test('serves the public parts of a car folder only', async () => {

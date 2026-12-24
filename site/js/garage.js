@@ -22,7 +22,7 @@ export function createGarage() {
           h('h2', null, 'Lägg till en bil'),
           h('p', null, 'Varje bil har en egen mapp i repot. Skapa den i terminalen med märke, modell, årsmodell och registreringsnummer:'),
           h('pre', null, 'npm run new-car -- volvo_v70_2012 ABC123 "Pappas bil"'),
-          h('p', null, 'Fyll sedan i ', h('code', null, 'car.json'), ' och ', h('code', null, 'notes.md'), ' och ladda om sidan. Bilen får en egen flik här uppe.')),
+          h('p', null, 'Registreringsnumret och allt annat om just den bilen hamnar i mappens ', h('code', null, 'private/'), ', som aldrig kommer med i git. Fakta om modellen skrivs i ', h('code', null, 'car.json'), ' och ', h('code', null, 'notes.md'), '. Ladda om sidan så får bilen en egen flik här uppe.')),
       );
     },
   };

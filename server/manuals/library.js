@@ -42,7 +42,7 @@ async function read(carId, root) {
 
 /** Changes when a file that the library is made from does. The folder changes when a book is added. */
 async function versionOf(dir) {
-  const files = ['car.json', 'notes.md', 'manuals', 'manuals/manuals.json', '3d/parts.json'];
+  const files = ['car.json', 'notes.md', 'private/car.json', 'private/notes.md', 'manuals', 'manuals/manuals.json', '3d/parts.json'];
   return (await Promise.all(files.map((f) => stat(path.join(dir, f)).then((s) => s.mtimeMs, () => 0)))).join();
 }
 
