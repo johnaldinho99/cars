@@ -124,6 +124,7 @@ Chatten arbetar i två steg:
 |---|---|---|
 | `ANTHROPIC_API_KEY` | `.env`, ignoreras av git | Nyckeln till chatten. Läses bara av servern |
 | `CHAT_MODEL` | `.env`, valfri | Standard är `claude-opus-5-6`. `claude-sonnet-5-6` kostar hälften |
+| `CHAT_EFFORT` | `.env`, valfri | Hur mycket modellen tänker inför svaret: `low` (standard), `medium`, `high`, `xhigh` eller `max`. Högre är långsammare och dyrare. Grinden kör alltid `low` |
 | `PORT` | `.env`, valfri | Standard är 8060 |
 
 ## Data och externa tjänster
