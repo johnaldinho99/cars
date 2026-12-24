@@ -84,16 +84,7 @@ export function roundRect(cx, cy, w, h, r = 0) {
   };
 }
 
-/** Everything on the right-hand side of the directed line a -> b (as seen with y up). */
-export function halfPlane(a, b) {
-  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  const nx = -(b[1] - a[1]) / l;
-  const ny = (b[0] - a[0]) / l;
-  return (x, y) => (x - a[0]) * nx + (y - a[1]) * ny;
-}
-
 export const union = (...f) => (...p) => Math.min(...f.map((g) => g(...p)));
-export const intersect = (...f) => (...p) => Math.max(...f.map((g) => g(...p)));
 export const subtract = (a, ...rest) => (...p) => Math.max(a(...p), ...rest.map((g) => -g(...p)));
 /** Grows the shape by d millimetres (shrinks it when d is negative). */
 export const grow = (f, d) => (...p) => f(...p) - d;

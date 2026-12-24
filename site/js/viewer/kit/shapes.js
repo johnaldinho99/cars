@@ -534,7 +534,7 @@ export function bolts(places, d, len, dir = '+y', opts) {
  * Path of a belt around pulleys [x, y, r, turn], listed counter-clockwise.
  * turn -1 marks a pulley that runs on the back of the belt.
  */
-export function beltPath(pulleys, gap = 0) {
+function beltPath(pulleys, gap = 0) {
   const n = pulleys.length;
   const tangents = [];
   for (let i = 0; i < n; i++) {
