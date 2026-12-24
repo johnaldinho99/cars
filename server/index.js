@@ -93,7 +93,12 @@ export function createServer({ root = ROOT, env = process.env, createClient } = 
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
   const port = Number(process.env.PORT || 8060);
-  createServer().listen(port, '127.0.0.1', async () => {
+  const server = createServer();
+  server.on('error', (err) => {
+    console.error(err.code === 'EADDRINUSE' ? `Port ${port} är upptagen. Sidan är kanske redan igång i ett annat fönster? Annars: välj en annan med PORT i .env.` : err);
+    process.exit(1);
+  });
+  server.listen(port, '127.0.0.1', async () => {
     console.log(`Garaget är öppet: http://localhost:${port}`);
     // Reads the manuals right away, so that the first search does not have to wait.
     for (const id of await listCarIds()) await getLibrary(id).catch((err) => console.error(`Handböckerna för ${id} kunde inte läsas: ${err.message}`));
