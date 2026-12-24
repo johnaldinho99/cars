@@ -1,0 +1,24 @@
+{
+  "name": "Volvo V60",
+  "plate": "ABC123",
+  "label": "Pappas bil",
+  "modelYear": 2015,
+  "engine": "D2",
+  "paint": { "name": "Grå", "hex": "#7d8387" },
+  "odometer": {
+    "unit": "mil",
+    "source": "biluppgifter",
+    "readings": []
+  },
+  "facts": [
+    {
+      "title": "Bilen",
+      "rows": [
+        { "label": "Modell", "value": "Fyll i", "source": "biluppgifter" }
+      ]
+    }
+  ],
+  "sources": {
+    "biluppgifter": { "title": "biluppgifter.se", "url": "https://biluppgifter.se/fordon/abc123/", "fetched": "2026-12-24" }
+  }
+}
