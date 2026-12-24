@@ -54,6 +54,7 @@ test('search finds inflected and compound words', () => {
   assert.deepEqual(search(''), []);
   assert.equal(stem('lamporna'), stem('lampan'));
   assert.equal(stem('lampor'), stem('lampa'));
+  for (const [word, other] of [['strålkastare', 'strålkastaren'], ['filter', 'filtret'], ['cylinder', 'cylindern'], ['kamrem', 'kamremmen']]) assert.equal(stem(word), stem(other));
   for (const word of ['motor', 'sensor', 'generator']) assert.equal(stem(word), stem(`${word}n`));
 });
 
