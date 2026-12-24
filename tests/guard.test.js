@@ -1,23 +1,25 @@
 // Nothing private or copyrighted may be in the repo. The files of the tests are checked too, so whatever
 // looks like a key, a plate or a PDF is put together from pieces here.
 import assert from 'node:assert/strict';
-import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { spawnSync } from 'node:child_process';
+import { cp, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
-import { check } from '../scripts/guard.js';
+import { check, checkPush, describe } from '../scripts/guard.js';
 import { FILES } from '../scripts/guard/approved.js';
 import { readKnown } from '../scripts/guard/known.js';
 import { createRules } from '../scripts/guard/rules.js';
 import { ROOT } from '../server/cars.js';
 
+// Git tells a hook which repo it is in. If the tests are run from one, that must not lead them to the wrong repo.
+for (const name of Object.keys(process.env)) if (name.startsWith('GIT_')) delete process.env[name];
 const hasGit = spawnSync('git', ['rev-parse', '--git-dir'], { cwd: ROOT }).status === 0;
 
-test('the files that are public have nothing private or copyrighted in them', { skip: !hasGit && 'needs git' }, () => {
+test('nothing in the repo or its history is private or copyrighted', { skip: !hasGit && 'needs git' }, () => {
   const { findings, missing, files } = check();
   for (const text of missing) console.warn(`Varning: ${text}`);
-  assert.deepEqual(findings, []);
+  assert.equal(describe(findings).join('\n'), '');
   assert.ok(files > 80);
 });
 
@@ -64,6 +66,7 @@ test('knows a file by what is in it and not by its name', () => {
   }
   for (const [name, [id]] of Object.entries(FILES)) assert.deepEqual(rules.inFile(file(name, 'RIFF\0', { id })), [], name);
   assert.deepEqual(kinds(rules.inFile(file('bok.epub', 'PK\x03\x04'))), ['en filtyp som inte är godkänd']);
+  assert.deepEqual(kinds(rules.inFile(file('film.mp4', ' '.repeat(2e6)))), ['större än 1 MB', 'en filtyp som inte är godkänd']);
   assert.deepEqual(kinds(rules.inFile(file('bok.md', 'P\0D\0F\0'))), ['inte läsbar text, så innehållet kan inte kontrolleras']);
   assert.deepEqual(kinds(rules.inFile(file('site/ny.js', 'a'.repeat(999) + ' '.repeat(1e6)))), ['större än 1 MB']);
   assert.deepEqual(kinds(rules.inFile({ path: 'site/ny.js', mode: '100644', size: 9e9 })), ['större än 1 MB']);
@@ -130,4 +133,95 @@ test('says so when there is nothing private to compare with', async () => {
   assert.deepEqual(readKnown(bare).missing.map((text) => /regnumret|handböckerna/.exec(text)[0]), ['regnumret', 'handböckerna']);
   await write(bare, 'saab_900_1993/private/car.json', '{ "plate": "QVI123" ');
   assert.throws(() => readKnown(bare), (err) => /private\/car\.json går inte att läsa/.test(err.message) && !err.message.includes('QVI'));
+});
+
+test('a push is stopped by what is in any of its commits', { skip: !hasGit && 'needs git' }, async () => {
+  const [repo, remote] = ['repo', 'remote.git'].map((name) => path.join(home, name));
+  const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: path.join(home, 'gitconfig') }; // not the settings of this computer
+  const run = (program, ...args) => {
+    const { status, stdout, stderr } = spawnSync(program, args, { cwd: repo, env, encoding: 'utf8' });
+    return { ok: status === 0, said: `${stdout}${stderr}` };
+  };
+  const git = (...args) => {
+    const { ok, said } = run('git', ...args);
+    assert.ok(ok, `git ${args[0]}: ${said}`);
+    return said.trim();
+  };
+  const commit = async (files, message = 'chore: change something') => {
+    for (const [name, text] of Object.entries(files)) await (text === null ? rm(path.join(repo, name)) : write(repo, name, text));
+    git('add', '-f', ...Object.keys(files));
+    git('commit', '-q', '-m', message);
+    return git('rev-parse', '--short=7', 'HEAD');
+  };
+  const none = '0'.repeat(40);
+
+  await write(home, 'gitconfig', '[user]\n\tname = Kalle\n\temail = kalle@exempel.invalid\n[init]\n\tdefaultBranch = main\n');
+  await mkdir(repo);
+  git('init', '-q', '--bare', remote);
+  git('init', '-q');
+  await commit({ 'README.md': 'Bilar\n' });
+  for (const name of ['package.json', '.gitignore', '.githooks', 'scripts/guard.js', 'scripts/guard', 'server/cars.js']) await cp(path.join(ROOT, name), path.join(repo, name), { recursive: true });
+  for (const name of ['saab_900_1993', '.cache']) await cp(path.join(home, name), path.join(repo, name), { recursive: true });
+  git('add', '.');
+  git('commit', '-q', '-m', 'feat: add the guard');
+  git('remote', 'add', 'origin', remote);
+  assert.match(run(process.execPath, 'scripts/guard.js', '--install').said, /är på/);
+
+  // A clean push goes through, and the next one only checks what is new.
+  const first = run('git', 'push', '-q', 'origin', 'main');
+  assert.ok(first.ok, first.said);
+  assert.match(first.said, new RegExp(`Kontrollerade 2 commits och ${git('ls-files').split('\n').length} filversioner`));
+
+  // Everything is gone again in the last commit, but it is still in the ones before.
+  git('switch', '-q', '-c', 'feat/more');
+  const key = `sk-ant-${'api03-'}${'a1B2'.repeat(6)}`;
+  const pdf = `%${'PDF'}-1.4\nsida ett\n`;
+  const bad = {
+    'docs/bok.pdf': pdf, 'docs/lista.txt': pdf, 'server/ny.js': `const a = '${key}';\n`, 'saab_900_1993/private/kvitto.md': 'Tack!\n', 'docs/foto.webp': 'RIFF\x01\x01\x01\x01WEBPVP8 ', 'docs/stor.txt': 'a b '.repeat(3e5),
+    'docs/hjul.md': page, '.cache/bok.json': '{}', '.env': 'PORT=8060\n', 'docs/bilen.md': 'Den har nummer QVI 123.\n',
+  };
+  const where = {};
+  for (const [name, text] of Object.entries(bad)) where[name] = await commit({ [name]: text });
+  const plate = await commit({ 'README.md': 'Alla bilar\n' }, `docs: tell about ${'qvi'}-123`);
+  git('switch', '-q', '-c', 'feat/side', 'main');
+  await commit({ 'docs/sida.md': 'Mer\n' });
+  git('switch', '-q', 'feat/more');
+  git('merge', '-q', '--no-ff', '--no-commit', 'feat/side');
+  bad['docs/bara_i_merge.md'] = pdf;
+  where['docs/bara_i_merge.md'] = await commit({ 'docs/bara_i_merge.md': pdf }, 'chore: merge the side branch');
+  await commit(Object.fromEntries(Object.keys(bad).map((name) => [name, null])));
+  const second = run('git', 'push', 'origin', 'feat/more');
+  assert.equal(second.ok, false);
+  for (const [name, id] of Object.entries(where)) assert.match(second.said, new RegExp(`  ${name.replaceAll('.', '\\.')}: .*commit ${id}`), name);
+  assert.match(second.said, new RegExp(`commit-meddelandet: .*commit ${plate}`));
+  assert.ok(!second.said.includes(key) && !/qvi.?123/i.test(second.said), second.said);
+  assert.equal(git('ls-remote', 'origin', 'refs/heads/feat/more'), '');
+
+  // One that starts over from the clean commit is fine, and so is taking a branch away.
+  git('switch', '-q', '-C', 'feat/more', 'main');
+  await commit({ 'README.md': 'Alla bilar\n' });
+  const third = run('git', 'push', 'origin', 'feat/more:main', ':refs/heads/old');
+  assert.ok(third.ok, third.said);
+  assert.match(third.said, /Kontrollerade 1 commit och 1 filversion\./);
+
+  // The names of branches and the texts of tags are public too.
+  const head = git('rev-parse', 'HEAD');
+  const named = checkPush(`refs/heads/x ${head} refs/heads/fix/qvi123-foto ${head}\n`, repo);
+  assert.deepEqual(describe(named.findings), ['  refs/heads/fix/***: namnet innehåller ett registreringsnummer eller chassinummer från private/']);
+  git('tag', '-a', 'v1', '-m', 'Bilen är QVI123');
+  assert.match(describe(checkPush(`refs/tags/v1 ${git('rev-parse', 'v1')} refs/tags/v1 ${none}\n`, repo).findings).join(), /refs\/tags\/v1, taggens text: ett registreringsnummer/);
+  assert.throws(() => checkPush(`refs/tags/t ${git('rev-parse', 'HEAD^{tree}')} refs/tags/t ${none}\n`, repo), /leder till en commit/);
+
+  // Without private/ it warns, and from a version without the check nothing can be pushed.
+  await rm(path.join(repo, 'saab_900_1993', 'private'), { recursive: true });
+  assert.match(checkPush('', repo).missing[0], /regnumret kunde inte kontrolleras/);
+  git('switch', '-q', '--detach', 'main~1');
+  const old = run('git', 'push', 'origin', 'HEAD:refs/heads/old');
+  assert.equal(old.ok, false);
+  assert.match(old.said, /har ingen \.githooks\/pre-push/);
+
+  // Somebody else's hook is not written over.
+  git('switch', '-q', 'main');
+  await write(repo, '.git/hooks/pre-push', '#!/bin/sh\n');
+  assert.match(run(process.execPath, 'scripts/guard.js', '--install').said, /finns redan/);
 });

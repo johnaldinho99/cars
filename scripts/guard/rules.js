@@ -34,7 +34,7 @@ const PATTERNS = [
   ['något som ser ut som ett personnummer', /(?<![\w-])(19|20)?\d\d(0[1-9]|1[0-2])([0-2]\d|3[01])[-+]\d{4}(?![\w-])/],
   ['en länk till en viss bil', /(biluppgifter\.se\/fordon|license-plate(\/\w+)?)\/(?!\w\/|abc.?12[3d])[\w%-]/i],
   ['ett sökindex ur en handbok', /^\s*\{\s*"version"\s*:[^{[]*"print"\s*:|"articles"\s*:\s*\[\s*\{/],
-  ['en fil gömd i texten', /JVBER[i]0|iVBORw0KG[g]|\/9j\/[4]|Ukl[G]R|R0lG[O]D|;base6[4],|[A-Za-z\d+/]{1000,}/],
+  ['en fil gömd i texten', /JVBER[i]0|iVBORw0KG[g]|\/9j\/[4]|Ukl[G]R|R0lG[O]D|;base6[4],|git-lfs\.github\.com\/spec|[A-Za-z\d+/]{1000,}/],
 ];
 /** What belongs to one car and not to the model. */
 const ONE_CAR = [
@@ -43,21 +43,27 @@ const ONE_CAR = [
   ['en uppgift om en viss bil', /"label"\s*:\s*"[^"]*(besiktning|ägare|ägarbyte|registrerad|mätarställning|miltal|chassi|försäkring|servad|köpt)/i],
 ];
 
-const words = (text) => [...text.matchAll(/[\p{L}\p{N}]+/gu)];
-const run = (list, i, n) => list.slice(i, i + n).map((m) => m[0].toLowerCase()).join(' ');
+/** Eight words at a time, moving one word forward: the words, and where in the text they start. */
+function* windows(text) {
+  const last = [];
+  for (const { 0: word, index } of text.matchAll(/[\p{L}\p{N}]+/gu)) {
+    last.push({ word: word.toLowerCase(), index });
+    if (last.length > 8) last.shift();
+    if (last.length === 8) yield [last.map((w) => w.word).join(' '), last[0].index];
+  }
+}
 
-/** Finds where a text has `limit` words in a row in common with the others. */
+/** Finds where a text has `limit` words in a row, eight or more, in common with the others. */
 function copiedFrom(texts, limit) {
-  const n = Math.min(limit, 8);
   const known = new Set();
-  for (const list of texts.map(words)) for (let i = 0; i + n <= list.length; i++) known.add(run(list, i, n));
+  for (const text of texts) for (const [words] of windows(text)) known.add(words);
   return (text) => {
     if (!known.size) return -1;
-    const list = words(text);
-    let same = 0;
-    for (let i = 0; i + n <= list.length; i++) {
-      same = known.has(run(list, i, n)) ? same + 1 : 0;
-      if (same > limit - n) return list[i - same + 1].index;
+    let [same, start] = [0, -1];
+    for (const [words, index] of windows(text)) {
+      same = known.has(words) ? same + 1 : 0;
+      if (same === 1) start = index;
+      if (same === limit - 7) return start;
     }
     return -1;
   };
@@ -124,10 +130,11 @@ export function createRules(known) {
     const raw = bytes?.toString('latin1') ?? '';
     if (/\.pdf$/i.test(file) || PDF.test(raw)) return [...found, { what: 'en PDF' }];
     if (FILES[file]?.includes(id)) return found;
+    const allowed = found.length || NAMES.includes(file) || TYPES.some((type) => file.endsWith(type)); // one reason is enough
     if (size > MAX_SIZE) found.push({ what: 'större än 1 MB' });
     if (!bytes) return found;
     if (IMAGE_NAME.test(file) || IMAGE.test(raw)) found.push({ what: 'en bild som inte är godkänd' });
-    else if (!NAMES.includes(file) && !TYPES.some((type) => file.endsWith(type))) found.push({ what: 'en filtyp som inte är godkänd' });
+    else if (!allowed) found.push({ what: 'en filtyp som inte är godkänd' });
     const text = decode(bytes);
     if (text !== null) found.push(...inText(text, file));
     else if (!found.length) found.push({ what: 'inte läsbar text, så innehållet kan inte kontrolleras' });

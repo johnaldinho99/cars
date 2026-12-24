@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { lstatSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-const TOO_LARGE = 50_000_000; // such a file is stopped for its size and never read
+const TOO_LARGE = 20_000_000; // such a file is stopped for its size and never read
 
 /** Runs git in a folder. Replaced objects are ignored: a push sends the real ones. */
 export function git(root, args, input) {
@@ -60,4 +60,48 @@ export function filesHere(root) {
     if (id !== known.get(file)) files.push({ path: file, mode: '100644', id, size: info.size, bytes });
   }
   return files;
+}
+
+/** The commits that some refs lead to, oldest first, without those that `not` leads to. */
+export function commitsOf(root, ids, not = []) {
+  if (!ids.length) return [];
+  return lines(git(root, ['rev-list', '--reverse', '--topo-order', '--stdin'], `${[...ids, ...not.map((id) => `^${id}`)].join('\n')}\n`));
+}
+
+/** Every version of a file that a commit adds or changes. What is removed later is still there for all to see. */
+export function filesIn(root, commits) {
+  if (!commits.length) return [];
+  const parts = lines(git(root, ['diff-tree', '--stdin', '--root', '-r', '-m', '--no-renames', '--no-abbrev', '--raw', '-z'], `${commits.join('\n')}\n`), '\0');
+  const files = [];
+  let commit;
+  for (let i = 0; i < parts.length; i++) {
+    if (!parts[i].startsWith(':')) {
+      commit = parts[i];
+      continue;
+    }
+    const [, mode, , id] = parts[i].split(' ');
+    files.push({ commit, path: parts[++i], mode, id });
+  }
+  return files.filter((f) => f.mode !== '000000');
+}
+
+/** The commit that a branch or tag leads to, and the tags with texts of their own on the way there. */
+export function commitOf(root, id) {
+  const tags = [];
+  for (;;) {
+    const object = readObjects(root, [id]).get(id);
+    if (object.type === 'commit') return { commit: id, tags };
+    if (object.type !== 'tag') throw new Error('bara branches och taggar som leder till en commit kan kontrolleras.');
+    tags.push(object);
+    id = /^object (\w+)/.exec(object.bytes.toString())[1];
+  }
+}
+
+export function hasCommit(root, id) {
+  try {
+    git(root, ['cat-file', '-e', `${id}^{commit}`]);
+    return true;
+  } catch {
+    return false;
+  }
 }

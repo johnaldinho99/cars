@@ -26,7 +26,9 @@ Arbetssätt:
 - `.gitignore` stoppar filer, inte text. Kontrollera därför diffen före varje commit.
 - Fråga John vid tveksamhet i stället för att committa.
 - Servern skickar ut handböckernas PDF:er. Sidan får därför inte läggas ut på nätet förrän den delen är avstängd eller ersatt med länkar.
-- `npm run guard` hittar det mesta men inte allt. Den läser inte skyltar i bilder, och namn, adresser och datum känner den bara igen om de står i `private/`. Skriv därför in dem där först.
+- Spärren före push får aldrig kringgås med `--no-verify`. Säger den nej: gör om commiten. Det räcker inte att ta bort filen i en ny, eftersom den gamla versionen följer med i historiken.
+- En ny filtyp, bild eller fil över 1 MB ska godkännas av John innan den undantas i `scripts/guard/approved.js`.
+- Spärren (`npm run guard`, ingår i `npm test`) hittar det mesta men inte allt. Den läser inte skyltar i bilder, och namn, adresser och datum känner den bara igen om de står i `private/`. Skriv därför in dem där först.
 - Ta skärmdumpar till README från en klon av repot, där `private/` saknas och skylten är ABC 123. Titta på dem, och lägg sedan till numret från `git hash-object` i `scripts/guard/approved.js`.
 
 ## Teknik och invarianter

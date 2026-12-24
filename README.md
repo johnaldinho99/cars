@@ -15,7 +15,7 @@ Takräcke och takbox är tillval i sprängskissen. Kryssrutorna ovanför bilen s
 Kräver Node 22.12 eller senare.
 
 ```powershell
-npm install
+npm install       # slår också på spärren före push
 npm run manuals   # lägger handböckerna på plats, se nedan
 npm start         # http://localhost:8060, stoppa med Ctrl+C
 ```
@@ -51,7 +51,8 @@ En egen kostnadsgräns för bilarna kräver en egen [workspace](https://platform
 | `npm run manuals` | Lägger handböckerna på plats och bygger sökindex. Nya PDF:er skrivs in i bilens `manuals.json` |
 | `npm run new-car -- volvo_v70_2012 ABC123 "Pappas bil"` | Skapar mappen för en ny bil. Numret sparas bara i `private/` |
 | `npm run parts` | Skriver listan över 3D-modellens delar till chatten. Behövs när delar har ändrats, `npm test` säger till |
-| `npm run guard` | Kontrollerar att inget privat eller skyddat finns i filerna. Ingår i `npm test` |
+| `npm run guard` | Letar efter privat och skyddat material i alla commits och filer. Ingår i `npm test` och körs före varje push |
+| `npm run guard -- --list` | Visar alla filer som blir publika, med storlek |
 | `npm run chat:check` | Ställer 21 frågor till det riktiga API:et: släpps rätt frågor in, och pekar svaren på rätt sida och del? Kostar ungefär 30 cent |
 | `npm test` | Kör testerna, utan internet och nyckel |
 
@@ -77,7 +78,7 @@ Sprängskissen kräver en 3D-modell i bilens `3d/`. Utan den fungerar resten som
 
 Servern lägger ihop `private/car.json` och `private/notes.md` med bilens publika filer. En rad i `private/` ersätter den publika raden med samma namn. Utan `private/` visas bilen som ABC123.
 
-`npm run guard` letar efter det som inte får bli publikt, även i filer med fel namn: PDF:er, bilder, nycklar, chassinummer, text ur handböckerna och det som står i `private/`. Reglerna finns i `scripts/guard/rules.js` och undantagen i `approved.js`.
+En spärr kontrollerar varje push, och `npm run guard` kör samma kontroll när som helst. Den säger nej om något otillåtet finns i någon commit, även om det är borttaget i en senare. Den går på innehållet och inte på filnamnet, och letar efter PDF:er, bilder, nycklar, chassinummer, text ur handböckerna och det som står i `private/`. Commit-meddelanden och branchnamn ingår. Reglerna finns i `scripts/guard/rules.js` och godkända undantag i `approved.js`.
 
 ## Arkitektur
 
@@ -111,7 +112,8 @@ Chatten arbetar i två steg:
 | `site/js/viewer/` | 3D-visaren. `kit/` har formerna som bilarna byggs av |
 | `site/css/`, `site/fonts/` | Utseende |
 | `scripts/` | Kommandona `manuals`, `new-car`, `parts`, `chat:check` och `guard` |
-| `scripts/guard/` | Reglerna för vad som får bli publikt (`rules.js`) och de godkända undantagen (`approved.js`) |
+| `scripts/guard/` | Spärren: reglerna (`rules.js`), godkända undantag (`approved.js`), det privata på datorn (`known.js`) och läsningen ur git (`git.js`) |
+| `.githooks/pre-push` | Kör spärren före varje push. Slås på av `npm install` |
 | `tests/` | Tester med `node --test` |
 | `docs/` | Bilderna i den här filen |
 | `PLAN.md`, `CLAUDE.md` | Beslut och nästa steg, arbetsregler för Claude Code |
