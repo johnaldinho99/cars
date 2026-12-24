@@ -1,0 +1,21 @@
+node_modules/
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.log
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Volvo's manuals are copyrighted: they stay on this computer (npm run manuals)
+*/manuals/*.pdf
+
+# Search index built from the manuals
+.cache/
+
+# Receipts, VIN, insurance and other private papers
+private/

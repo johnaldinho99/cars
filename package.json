@@ -1,0 +1,22 @@
+{
+  "name": "cars",
+  "private": true,
+  "type": "module",
+  "description": "Lokal sida för familjens bilar: fakta, handböcker, chatt och 3D-sprängskiss.",
+  "scripts": {
+    "start": "node --env-file-if-exists=.env server/index.js",
+    "dev": "node --env-file-if-exists=.env --watch server/index.js",
+    "manuals": "node scripts/manuals.js",
+    "new-car": "node scripts/new-car.js",
+    "chat:check": "node --env-file-if-exists=.env scripts/chat-check.js",
+    "test": "node --test tests/"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "three": "^0.188.0",
+    "unpdf": "^3.1.0"
+  },
+  "engines": {
+    "node": ">=22.12"
+  }
+}
