@@ -1,0 +1,210 @@
+// The chat: answers questions about one car, and nothing else.
+// 1. The gate reads the question and the list of contents. It says no to everything that is not
+//    about the car, and otherwise chooses which sections of the manuals are needed.
+// 2. The answer is written from those sections and the car's own facts, with page references.
+// The key stays here on the server. The page gets the answer as one JSON event per line.
+import Anthropic from '@anthropic-ai/sdk';
+import { snippet } from '../manuals/search.js';
+import { asContent, carDocuments, placeOf, sectionDocuments } from './documents.js';
+import { GATE_SCHEMA, MAX_SECTIONS, answerRules, cannotAnswer, contents, gateQuestion, gateRules, offTopic } from './prompts.js';
+
+export const DEFAULT_MODEL = 'claude-opus-5-6';
+
+export const LIMITS = {
+  bodyBytes: 60_000,
+  messages: 10, // the latest ones are sent on, older ones are forgotten
+  question: 1000, // characters
+  answer: 6000, // characters of an earlier answer
+  sectionChars: 24_000, // of manual text per question
+  questions: 40, // per ten minutes, so that a mistake cannot empty the account
+  window: 10 * 60_000,
+};
+
+// If the model's safety filter stops a question by mistake, another model gets to try.
+const FALLBACK = { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' };
+
+class ChatError extends Error {
+  constructor(status, code) {
+    super(code);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
+
+let asked = [];
+export const resetLimit = () => (asked = []);
+function countQuestion(now = Date.now()) {
+  asked = asked.filter((t) => now - t < LIMITS.window);
+  if (asked.length >= LIMITS.questions) throw new ChatError(429, 'too_many');
+  asked.push(now);
+}
+
+/** Other pages in the same browser must not be able to use the chat, or the money behind it. */
+function checkSender(request) {
+  if (request.headers.get('origin') !== new URL(request.url).origin) throw new ChatError(403, 'forbidden');
+  if (!request.headers.get('content-type')?.startsWith('application/json')) throw new ChatError(415, 'unsupported_media_type');
+}
+
+async function readMessages(request) {
+  const raw = await request.text();
+  if (raw.length > LIMITS.bodyBytes) throw new ChatError(413, 'too_long');
+  let body;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    throw new ChatError(400, 'invalid');
+  }
+  if (typeof body?.car !== 'string' || !Array.isArray(body.messages)) throw new ChatError(400, 'invalid');
+  const messages = body.messages.slice(-LIMITS.messages).map((m) => {
+    if (!['user', 'assistant'].includes(m?.role) || typeof m.content !== 'string' || !m.content.trim()) throw new ChatError(400, 'invalid');
+    if (m.content.length > (m.role === 'user' ? LIMITS.question : LIMITS.answer)) throw new ChatError(413, 'too_long');
+    return { role: m.role, content: m.content.trim() };
+  });
+  while (messages[0]?.role === 'assistant') messages.shift();
+  if (messages.at(-1)?.role !== 'user') throw new ChatError(400, 'invalid');
+  return { carId: body.car, messages };
+}
+
+/** What went wrong, as a word that the page has a text for. */
+function errorCode(err, log) {
+  if (err instanceof ChatError) return err.code;
+  if (err instanceof Anthropic.RateLimitError || err instanceof Anthropic.OverloadedError) return 'busy';
+  if (err instanceof Anthropic.APIConnectionError) return 'no_connection';
+  log.error(`chatt: ${err.status ?? ''} ${err.message}`.trim());
+  if (err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.PermissionDeniedError) return 'bad_key';
+  if (err instanceof Anthropic.PaymentRequiredError) return 'no_money';
+  return 'failed';
+}
+
+const usageLine = (step, message) => {
+  const u = message.usage ?? {};
+  return `chatt ${step}: ${message.model}, in ${u.input_tokens ?? 0} (cache läst ${u.cache_read_input_tokens ?? 0}, skriven ${u.cache_creation_input_tokens ?? 0}), ut ${u.output_tokens ?? 0}`;
+};
+
+/** Step 1. Returns { inScope, sections }. */
+export async function gate({ client, model, library, messages, signal, log = console }) {
+  const params = {
+    model,
+    max_tokens: 3000,
+    system: [{ type: 'text', text: `${gateRules(library.car)}\n\n${contents(library.articles)}`, cache_control: { type: 'ephemeral' } }],
+    messages: [{ role: 'user', content: gateQuestion(messages) }],
+    output_config: { effort: 'low', format: { type: 'json_schema', schema: GATE_SCHEMA } },
+    ...FALLBACK,
+  };
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const message = await client.beta.messages.create(params, { signal });
+    log.log(usageLine('grind', message));
+    if (message.stop_reason === 'refusal') return { inScope: false, sections: [] };
+    if (message.stop_reason !== 'end_turn') continue; // an unfinished decision is no decision
+    const { in_scope, sections } = JSON.parse(message.content.findLast((b) => b.type === 'text').text);
+    return { inScope: in_scope === true, sections };
+  }
+  throw new ChatError(502, 'failed');
+}
+
+/** The sections that the gate chose, and the two best hits in the ordinary search. */
+export function pickArticles(library, question, sections) {
+  const byNumber = new Map(library.articles.map((a) => [a.n, a]));
+  const chosen = sections.map((n) => byNumber.get(n)).filter(Boolean).slice(0, MAX_SECTIONS);
+  const found = library.search(question, 2).map((hit) => hit.article);
+  let room = LIMITS.sectionChars;
+  return [...new Set([...chosen, ...found])].filter((a) => (room -= a.text.length) >= 0);
+}
+
+/** Step 2. Sends the answer bit by bit. */
+async function answer({ client, model, library, messages, articles, send, signal, log, today }) {
+  const own = carDocuments(library.car);
+  const documents = [...own, ...sectionDocuments(articles)];
+  const content = documents.map(asContent);
+  if (own.length) content[own.length - 1].cache_control = { type: 'ephemeral' }; // the car's own papers are the same every time
+  const stream = client.beta.messages.stream({
+    model,
+    max_tokens: 6000,
+    system: answerRules(library.car),
+    messages: [
+      ...(own.length ? [{ role: 'user', content: content.slice(0, own.length) }] : []),
+      ...messages.slice(0, -1),
+      { role: 'user', content: [...content.slice(own.length), { type: 'text', text: `Dagens datum är ${today}.` }, { type: 'text', text: messages.at(-1).content }] },
+    ],
+    output_config: { effort: 'low' },
+    ...FALLBACK,
+  }, { signal });
+
+  let places = new Map();
+  for await (const event of stream) {
+    if (event.type === 'content_block_start') places = new Map();
+    else if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') send({ type: 'text', text: event.delta.text });
+    else if (event.type === 'content_block_delta' && event.delta.type === 'citations_delta') {
+      const place = placeOf(event.delta.citation, documents);
+      if (place) places.set(JSON.stringify(place), place);
+    } else if (event.type === 'content_block_stop' && places.size) send({ type: 'sources', places: [...places.values()] });
+  }
+  const message = await stream.finalMessage();
+  log.log(usageLine('svar', message));
+  if (message.stop_reason === 'refusal') return send({ type: 'replace', text: cannotAnswer(library.car) });
+  if (message.stop_reason === 'max_tokens') send({ type: 'text', text: '\n\nSvaret blev för långt och tog slut här. Fråga om en del i taget.' });
+}
+
+/** Without a key: the best hits in the manuals, so that the panel is useful anyway. */
+function searchOnly(library, question, send) {
+  const hits = library.search(question, 4).map(({ article: a }) => ({ title: a.title, book: a.book, page: a.page, snippet: snippet(a.text, question, 220) }));
+  send({ type: 'search_only', hits });
+}
+
+/** Runs the work and sends what it says as one JSON event per line. */
+function eventStream(work, { cancel, log }) {
+  const encoder = new TextEncoder();
+  let open = true;
+  const body = new ReadableStream({
+    async start(controller) {
+      const send = (event) => open && controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+      try {
+        await work(send);
+        send({ type: 'done' });
+      } catch (err) {
+        if (open) send({ type: 'error', code: errorCode(err, log) });
+      }
+      if (open) controller.close();
+      open = false;
+    },
+    cancel() {
+      open = false;
+      cancel();
+    },
+  });
+  return new Response(body, { headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+}
+
+const newClient = (apiKey) => new Anthropic({ apiKey, timeout: 60_000, maxRetries: 1 });
+
+/**
+ * POST { car, messages: [{ role, content }] }.
+ * @param {object} deps env, getLibrary(carId), and for tests: createClient(key), log, today
+ */
+export async function handleChat(request, { env, getLibrary, createClient = newClient, log = console, today = new Date().toLocaleDateString('sv-SE') }) {
+  try {
+    checkSender(request);
+    const { carId, messages } = await readMessages(request);
+    const library = await getLibrary(carId);
+    if (!library) throw new ChatError(404, 'unknown_car');
+    const question = messages.at(-1).content;
+    const key = env.ANTHROPIC_API_KEY?.trim();
+    const stop = new AbortController();
+    const options = { cancel: () => stop.abort(), log };
+    if (!key) return eventStream(async (send) => searchOnly(library, question, send), options);
+
+    countQuestion();
+    const base = { client: createClient(key), model: env.CHAT_MODEL?.trim() || DEFAULT_MODEL, library, messages, signal: stop.signal, log };
+    return eventStream(async (send) => {
+      const { inScope, sections } = await gate(base);
+      if (!inScope) return send({ type: 'replace', text: offTopic(library.car), offTopic: true });
+      const articles = pickArticles(library, question, sections);
+      send({ type: 'reading', sections: articles.map(({ title, book, page }) => ({ title, book, page })) });
+      await answer({ ...base, articles, send, today });
+    }, options);
+  } catch (err) {
+    return json(err.status ?? 500, { error: errorCode(err, log) });
+  }
+}

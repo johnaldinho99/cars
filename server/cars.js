@@ -33,7 +33,8 @@ export async function loadCar(id, root = ROOT) {
     ...m,
     downloaded: existsSync(path.join(dir, 'manuals', m.file)),
   }));
-  return { id, ...car, manuals, has3d: existsSync(path.join(dir, '3d', 'model.js')) };
+  const notes = await readFile(path.join(dir, 'notes.md'), 'utf8').catch(() => '');
+  return { id, ...car, notes, manuals, has3d: existsSync(path.join(dir, '3d', 'model.js')) };
 }
 
 export async function listCars(root = ROOT) {

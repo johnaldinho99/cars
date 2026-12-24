@@ -2,8 +2,10 @@
 // Listens on 127.0.0.1 only, so nothing is reachable from the network.
 import http from 'node:http';
 import path from 'node:path';
+import { Readable, pipeline } from 'node:stream';
 import { pathToFileURL } from 'node:url';
 import { ROOT, listCarIds, listCars, loadCar } from './cars.js';
+import { handleChat } from './chat/chat.js';
 import { getLibrary } from './manuals/library.js';
 import { snippet } from './manuals/search.js';
 import { safePath, sendFile } from './static.js';
@@ -14,6 +16,7 @@ const MODULES = path.join(ROOT, 'node_modules');
 const VENDOR = [
   [/^\/vendor\/three\/((?:build|examples\/jsm)\/.+\.js)$/, 'three'],
 ];
+const LOCAL_HOST = /^(localhost|127\.0\.0\.1)(:\d+)?$/;
 // Only these parts of a car folder are served. private/ never is.
 const CAR_FILE = /^\/cars\/([a-z0-9_]+)\/((?:3d|images)\/.+|manuals\/[^/]+\.pdf)$/;
 
@@ -31,9 +34,23 @@ async function searchManuals(carId, question, root) {
   }));
 }
 
-async function api(req, res, url, { root }) {
+/** The chat is written for web requests and answers, so it can move to another host unchanged. */
+async function chat(req, res, url, { root, env, createClient }) {
+  const request = new Request(url, { method: 'POST', headers: req.headers, body: Readable.toWeb(req), duplex: 'half' });
+  const answer = await handleChat(request, { env, createClient, getLibrary: (id) => getLibrary(id, root) });
+  res.writeHead(answer.status, Object.fromEntries(answer.headers));
+  // If the reader leaves, the pipeline stops the question too.
+  pipeline(Readable.fromWeb(answer.body), res, () => {});
+}
+
+async function api(req, res, url, options) {
+  const { root, env } = options;
   const [, , resource, id, ...rest] = url.pathname.split('/');
   let body;
+  if (resource === 'chat' && !id) {
+    if (req.method === 'POST') return chat(req, res, url, options);
+    if (req.method === 'GET') return sendJson(res, 200, { ready: Boolean(env.ANTHROPIC_API_KEY?.trim()) });
+  }
   if (req.method === 'GET' && resource === 'cars') {
     if (!id) body = await listCars(root);
     else if (!rest.length) body = await loadCar(id, root);
@@ -53,7 +70,9 @@ function findFile(pathname, root) {
 }
 
 async function route(req, res, options) {
-  const url = new URL(req.url, 'http://localhost');
+  // A page on the internet could otherwise reach this server under a name of its own.
+  if (!LOCAL_HOST.test(req.headers.host ?? '')) return sendJson(res, 403, { error: 'forbidden' });
+  const url = new URL(req.url, `http://${req.headers.host}`);
   if (url.pathname.startsWith('/api/')) return api(req, res, url, options);
   if (req.method !== 'GET' && req.method !== 'HEAD') return sendJson(res, 405, { error: 'method_not_allowed' });
   const file = findFile(url.pathname, options.root);
@@ -61,9 +80,10 @@ async function route(req, res, options) {
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Sidan finns inte');
 }
 
-export function createServer({ root = ROOT } = {}) {
+/** @param {object} options root of the car folders, env with the key, and for tests createClient(key) */
+export function createServer({ root = ROOT, env = process.env, createClient } = {}) {
   return http.createServer((req, res) => {
-    route(req, res, { root }).catch((err) => {
+    route(req, res, { root, env, createClient }).catch((err) => {
       console.error(err);
       if (!res.headersSent) sendJson(res, 500, { error: 'internal' });
       else res.destroy();
