@@ -595,6 +595,12 @@ export function pulley(r, width, { bore = r * 0.25, grooves = 4, web = 0.35, seg
   return lathe(p, { axis: 'z', seg, crease: 20 });
 }
 
+/** Hose clamp with a worm screw at p, round a hose of radius r that runs towards q. turn: where the screw sits. */
+export function hoseClamp(p, q, r, turn = 0) {
+  const parts = [ring(r + 1.6, r, 11, 'y', { bevel: 0 }), rot(mv(box(15, 9, 15, 2), r + 6, 0, 0), 0, turn, 0), rot(mv(cyl(4, 24, 'z', { seg: 12 }), r + 7, 0, 0), 0, turn, 0)];
+  return merge(parts.map((g) => aim(g, p, q)));
+}
+
 /** Cooler: tubes between two tanks, with fins in between. Centred, thin along x. */
 export function core(width, height, depth, { rows = 24, tube = 3 } = {}) {
   const pitch = height / rows;

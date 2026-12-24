@@ -27,6 +27,7 @@ const LIBRARY = {
   grey: ['#4d5257', 0, 0.68, {}],
   light_grey: ['#9ba0a3', 0, 0.7, {}],
   tank: ['#d9d6c6', 0, 0.5, { transparent: true, opacity: 0.88 }],
+  coolant: ['#6f8d78', 0, 0.42, { transparent: true, opacity: 0.92 }], // an old plastic tank with green coolant in it
   rubber: ['#161718', 0, 0.92, {}],
   foam: ['#3a3d40', 0, 1, {}],
   white: ['#e9ebec', 0, 0.45, {}],

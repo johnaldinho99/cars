@@ -42,15 +42,21 @@ const GLYPHS = {
   '/': [[[0.4, -0.4], [3.6, 6.4]]],
 };
 
-/** Text in the xy plane, centred on the origin and facing +z. */
-export function lettering(text, height, { stroke = height * 0.15, depth = 2, tracking = 1.9, flat = true } = {}) {
+// Short crossbars at the ends of the strokes, as in the Volvo name.
+const SERIFS = {
+  L: [[[-0.9, 6], [1.3, 6]], [[-0.9, 0], [0, 0]], [[4, 0], [4, 1.5]]],
+  V: [[[-1.1, 6], [1.2, 6]], [[2.9, 6], [5, 6]]],
+};
+
+/** Text in the xy plane, centred on the origin and facing +z. serif: with crossbars on the letters L and V. */
+export function lettering(text, height, { stroke = height * 0.15, depth = 2, tracking = 1.9, flat = true, serif = false } = {}) {
   const u = height / 6;
   const step = 4 + tracking;
   const list = [];
   let x = 0;
   for (const ch of text) {
     if (ch !== ' ') {
-      for (const line of GLYPHS[ch] ?? []) {
+      for (const line of [...(GLYPHS[ch] ?? []), ...((serif && SERIFS[ch]) || [])]) {
         for (let i = 0; i < line.length - 1; i++) {
           const a = [(x + line[i][0]) * u, line[i][1] * u];
           const b = [(x + line[i + 1][0]) * u, line[i + 1][1] * u];
