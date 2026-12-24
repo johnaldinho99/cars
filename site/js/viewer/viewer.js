@@ -7,7 +7,6 @@ import { Linework } from './linework.js';
 
 const CLEAR = new Set(['glass', 'lens']); // see-through in every mode
 const SHELL = new Set(['kaross', 'stomme', 'glas', 'belysning']); // turns to mist in the x-ray mode
-const MARK = '#d41042'; // the red of the numbered rings in the handbook
 const VIEWS = {
   start: [-0.78, 0.36, 0.86],
   front: [-1, 0.1, 0.0001],
@@ -35,7 +34,9 @@ export class Viewer {
     this.controls = new OrbitControls(this.camera, canvas);
     Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.09, minDistance: 0.15, maxDistance: 32, zoomToCursor: true, rotateSpeed: 0.8 });
     this.controls.addEventListener('change', () => this.invalidate());
-    this.lines = new Linework(this.renderer);
+    // What is picked has the same colour here as on the rest of the page.
+    this.accent = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
+    this.lines = new Linework(this.renderer, this.accent);
     this.mode = 'color';
     this.amount = 0;
     this.hidden = new Set(); // switched-off systems
@@ -47,7 +48,7 @@ export class Viewer {
     this.follow = true; // keeps everything in the picture, until someone zooms or pans
     this.chasing = false;
     // Shows the picked part through whatever is in front of it.
-    this.through = new THREE.MeshBasicMaterial({ color: MARK, transparent: true, opacity: 0.3, depthFunc: THREE.GreaterDepth, depthWrite: false, toneMapped: false });
+    this.through = new THREE.MeshBasicMaterial({ color: this.accent, transparent: true, opacity: 0.3, depthFunc: THREE.GreaterDepth, depthWrite: false, toneMapped: false });
     this.#pointer();
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
@@ -348,7 +349,7 @@ export class Viewer {
       for (const mesh of part.object.children) {
         own.set(mesh, mesh.material);
         mesh.material = mesh.material.clone();
-        mesh.material.emissive.set(MARK);
+        mesh.material.emissive.copy(this.accent);
         mesh.material.emissiveIntensity = part === picked ? 0.5 : 0.22;
       }
     }
