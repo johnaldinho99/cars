@@ -5,7 +5,7 @@
 // The key stays here on the server. The page gets the answer as one JSON event per line.
 import Anthropic from '@anthropic-ai/sdk';
 import { snippet } from '../manuals/search.js';
-import { asContent, carDocuments, placeOf, sectionDocuments } from './documents.js';
+import { asContent, carDocuments, placeOf, searchOwn, sectionDocuments } from './documents.js';
 import { GATE_SCHEMA, MAX_SECTIONS, answerRules, cannotAnswer, contents, gateQuestion, gateRules, offTopic } from './prompts.js';
 
 export const DEFAULT_MODEL = 'claude-opus-5-6';
@@ -147,10 +147,13 @@ async function answer({ client, model, library, messages, articles, send, signal
   if (message.stop_reason === 'max_tokens') send({ type: 'text', text: '\n\nSvaret blev för långt och tog slut här. Fråga om en del i taget.' });
 }
 
-/** Without a key: the best hits in the manuals, so that the panel is useful anyway. */
+/** Without a key: the best hits in the car's papers and manuals, so that the panel is useful anyway. */
 function searchOnly(library, question, send) {
-  const hits = library.search(question, 4).map(({ article: a }) => ({ title: a.title, book: a.book, page: a.page, snippet: snippet(a.text, question, 220) }));
-  send({ type: 'search_only', hits });
+  const hits = [
+    ...searchOwn(library.car, question, 2),
+    ...library.search(question, 3).map(({ article: a, stems }) => ({ title: a.title, text: a.text, stems, from: { kind: 'page', book: a.book, page: a.page } })),
+  ];
+  send({ type: 'search_only', hits: hits.map(({ title, text, from, stems }) => ({ title, place: from, snippet: snippet(text, stems, 220) })) });
 }
 
 /** Runs the work and sends what it says as one JSON event per line. */

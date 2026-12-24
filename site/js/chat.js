@@ -89,8 +89,8 @@ export function createChat(panel, on) {
     });
     return [
       ...markdown(text, { page, mark: (i) => sources(pieces[i].places) }),
-      hits && h('p', null, hits.length ? 'Chatten har ingen API-nyckel än, men det här står i handböckerna:' : 'Chatten har ingen API-nyckel än, och sökningen i handböckerna gav inget.'),
-      hits?.length > 0 && h('ul', { class: 'chat-hits' }, hits.map((hit) => h('li', null, h('strong', null, hit.title), ' ', h('span', { class: 'cite' }, pageLink(car, hit.page, hit.book)), h('p', null, highlighted(hit.snippet))))),
+      hits && h('p', null, hits.length ? 'Chatten har ingen API-nyckel än, men det här hittar sökningen:' : 'Chatten har ingen API-nyckel än, och sökningen gav inget.'),
+      hits?.length > 0 && h('ul', { class: 'chat-hits' }, hits.map((hit) => h('li', null, h('strong', null, hit.title), ' ', sources([hit.place]), h('p', null, highlighted(hit.snippet))))),
       status && h('p', { class: 'chat-status' }, status),
       error && h('p', { class: 'chat-error', role: 'alert' }, ERRORS[error] ?? ERRORS.failed),
     ].filter(Boolean);
@@ -103,7 +103,7 @@ export function createChat(panel, on) {
       const examples = car.questions ?? QUESTIONS;
       return fill(log,
         h('p', null, 'Fråga om allt som har med bilen att göra: hur något fungerar, vad en lampa betyder, vilka vätskor och däck den ska ha.'),
-        ready === false && h('p', { class: 'chat-note' }, 'Chatten har ingen API-nyckel än. Den visar träffar ur handböckerna så länge. Lägg nyckeln i filen ', h('code', null, '.env'), ' och starta om servern, stegen står i README.'),
+        ready === false && h('p', { class: 'chat-note' }, 'Chatten har ingen API-nyckel än. Så länge söker den i handböckerna och bilens uppgifter. Lägg nyckeln i filen ', h('code', null, '.env'), ' och starta om servern, stegen står i README.'),
         h('ul', { class: 'examples' }, examples.map((q) => h('li', null, h('button', { type: 'button', onclick: () => ask(q) }, q)))));
     }
     fill(log, talk.map((turn) => (turn.element ??= h('section', { class: 'turn' }, h('h3', null, turn.question), h('div', { class: 'answer' })))));

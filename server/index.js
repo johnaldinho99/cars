@@ -29,8 +29,8 @@ async function searchManuals(carId, question, root) {
   const library = await getLibrary(carId, root);
   if (!library) return null;
   const hits = question ? library.search(question, 20) : [];
-  return hits.map(({ article: a }) => ({
-    title: a.title, chapter: a.chapter, book: a.book, bookTitle: a.bookTitle, file: a.file, page: a.page, pdfPage: a.pdfPage, snippet: snippet(a.text, question),
+  return hits.map(({ article: a, stems }) => ({
+    title: a.title, chapter: a.chapter, book: a.book, bookTitle: a.bookTitle, file: a.file, page: a.page, pdfPage: a.pdfPage, snippet: snippet(a.text, stems),
   }));
 }
 

@@ -45,12 +45,34 @@ test('search finds inflected and compound words', () => {
   assert.equal(search('hur kontrollerar jag oljan')[0].article.page, 357);
   assert.equal(search('ratten är låst')[0].article.page, 268);
   assert.deepEqual(search('hur är det med den'), []);
+  assert.deepEqual(search('kontrollera kamremmen och vevaxeln'), []); // one common word is not enough
   assert.deepEqual(search(''), []);
   assert.equal(stem('lamporna'), stem('lampan'));
+  assert.equal(stem('lampor'), stem('lampa'));
+  for (const word of ['motor', 'sensor', 'generator']) assert.equal(stem(word), stem(`${word}n`));
+});
+
+test('a compound that the manual does not use is searched for as two words', () => {
+  const search = createSearch([
+    { title: 'Fjärrnyckel', text: 'Öppna nyckeln och byt batteri.', page: 163 },
+    { title: 'Startbatteri', text: 'Ett batteri i motorrummet.', page: 376 },
+    { title: 'Lås', text: 'Vrid nyckeln.', page: 170 },
+  ]);
+  assert.deepEqual(search('nyckelbatteri').map((h) => [h.article.page, h.stems]), [[163, ['nyckel', 'batteri']]]);
+  assert.deepEqual(search('nyckelring'), []);
+});
+
+test('everyday words find the word that the manual has for the same thing', () => {
+  const search = createSearch([
+    { title: 'Parkeringsbroms', text: 'Parkeringsbromsen är elektrisk.', page: 296 },
+    { title: 'Biltvätt', text: 'Håll i slangen med en hand. Prova bromsarna efteråt.', page: 393 },
+  ]);
+  assert.deepEqual(search('handbromsen').map((h) => h.article.page), [296]);
+  assert.ok(snippet('Lossa parkeringsbromsen.', search('handbroms')[0].stems).some(([text, hit]) => hit && text === 'parkeringsbromsen'));
 });
 
 test('the snippet marks what was found', () => {
-  const parts = snippet(articles[0].text, 'däcktryck');
+  const parts = snippet(articles[0].text, ['däcktryck']);
   assert.equal(parts.map(([text]) => text).join(''), articles[0].text);
   assert.deepEqual(parts.filter(([, hit]) => hit).map(([text]) => text), ['däcktrycket']);
 });
@@ -79,9 +101,10 @@ test(`${v60}: everyday questions lead to the right page`, { skip: !ready && 'han
   const { articles: all, search } = await getLibrary(v60);
   assert.ok(all.length > 700);
   assert.ok(all.every((a) => a.title && a.page >= 1));
-  const expected = { 'vilket däcktryck ska jag ha': 329, 'byta halvljuslampa': 367, 'byta batteri i nyckeln': 163, 'fylla på spolarvätska': 373, partikelfilter: 307 };
+  const expected = { 'vilket däcktryck ska jag ha': 329, 'byta halvljuslampa': 367, 'byta batteri i nyckeln': 163, 'fylla på spolarvätska': 373, partikelfilter: 307, 'lossa handbromsen': 296, kylarvätska: 361, oljestickan: 358 };
   for (const [question, page] of Object.entries(expected)) {
     const pages = search(question, 5).map((h) => h.article.page);
     assert.ok(pages.includes(page), `${question}: ${pages}`);
   }
+  assert.deepEqual(search('är det dags att byta kamrem'), []); // the manual does not mention the belt
 });

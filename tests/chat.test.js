@@ -143,10 +143,12 @@ test('works for a car without facts and manuals', async () => {
   assert.deepEqual(fake.asked.answer[0].messages.map((m) => m.role), ['user']);
 });
 
-test('without a key it shows the best hits in the manuals', async () => {
-  const { events } = await ask('Vilket lufttryck?', null, { env: {} });
-  assert.equal(events[0].type, 'search_only');
-  assert.equal(events[0].hits[0].page, 20);
+test('without a key it shows the best hits in the manuals and in the car\'s own papers', async () => {
+  const hits = async (question) => (await ask(question, null, { env: {} })).events[0].hits.map(({ title, place }) => [title, place]);
+  assert.deepEqual(await hits('Vilket lufttryck?'), [['Däck – lufttryck', { kind: 'page', book: 'bok', page: 20 }]]);
+  assert.deepEqual(await hits('Är det dags att byta kamkedja?'), [['Service', { kind: 'info' }]]);
+  assert.deepEqual(await hits('Vilken motorolja?'), [['Motorolja', { kind: 'page', book: 'bok', page: 80 }], ['Motorolja', { kind: 'page', book: 'bok', page: 80 }]]);
+  assert.deepEqual(await hits('Hur kokar jag ägg?'), []);
 });
 
 test('refuses other sites, other formats, unknown cars and too much text', async () => {

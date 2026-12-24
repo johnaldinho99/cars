@@ -1,5 +1,6 @@
 // The car's facts, notes and manual sections as documents that the model can cite. Each document
 // is a list of blocks, and each block knows where on the site it can be read.
+import { createSearch } from '../manuals/search.js';
 import { pageAt } from '../manuals/library.js';
 
 const page = (book, n) => ({ kind: 'page', book, page: n });
@@ -15,9 +16,9 @@ function facts(car) {
   return {
     title: `Faktablad för ${car.name} ${car.plate}`,
     blocks: [
-      ...(car.facts ?? []).flatMap(({ title, rows }) => rows.map((row) => ({ text: `${title}. ${row.label}: ${row.value}`, from: from(row) }))),
-      ...readings.map((r) => ({ text: `Mätarställning ${r.date}: ${r.value} ${unit} (${r.event})`, from: from({ source }) })),
-      ...(car.paint?.note ? [{ text: `Lack: ${car.paint.note}`, from: { kind: 'info' } }] : []),
+      ...(car.facts ?? []).flatMap(({ title, rows }) => rows.map((row) => ({ title: row.label, body: row.value, text: `${title}. ${row.label}: ${row.value}`, from: from(row) }))),
+      ...readings.map((r) => ({ title: `Mätarställning ${r.date}`, body: `${r.value} ${unit} (${r.event})`, text: `Mätarställning ${r.date}: ${r.value} ${unit} (${r.event})`, from: from({ source }) })),
+      ...(car.paint?.note ? [{ title: 'Lack', body: car.paint.note, text: `Lack: ${car.paint.note}`, from: { kind: 'info' } }] : []),
     ],
   };
 }
@@ -29,7 +30,7 @@ function notes(car) {
     const lines = part.trim().split('\n');
     while (lines[0]?.startsWith('#')) heading = lines.shift().replace(/^#+ */, '');
     const text = lines.join('\n').trim();
-    if (text) blocks.push({ text: `${heading}: ${text}`, from: { kind: 'info' } });
+    if (text) blocks.push({ title: heading, body: text, text: `${heading}: ${text}`, from: { kind: 'info' } });
   }
   return { title: 'Ägarens anteckningar', blocks };
 }
@@ -47,6 +48,14 @@ function section(article) {
 
 export const carDocuments = (car) => [facts(car), notes(car)].filter((d) => d.blocks.length);
 export const sectionDocuments = (articles) => articles.map(section).filter((d) => d.blocks.length);
+
+/** Searches the car's own papers, for when there is no model that reads them: [{ title, text, from, stems }]. */
+export function searchOwn(car, question, limit) {
+  const plain = (s) => s.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/[*`]/g, '');
+  const pieces = carDocuments(car).flatMap((d) => d.blocks).map(({ title, body, from }) => ({ title, text: plain(body), from }));
+  const hits = createSearch(pieces)(question, 20).map(({ article, stems }) => ({ ...article, stems }));
+  return hits.filter((p, i) => hits.findIndex((o) => o.title === p.title) === i).slice(0, limit); // one per heading
+}
 
 /** The document as the API wants it. */
 export const asContent = ({ title, blocks }) => ({

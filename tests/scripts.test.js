@@ -50,7 +50,7 @@ test('a PDF in the folder is added to the list and can be searched', async () =>
   assert.deepEqual([book.id, book.title, book.file, book.pages], ['agarmanual_saab_900', 'Ägarmanual (Saab 900)', 'agarmanual_saab_900.pdf', 1]);
   assert.deepEqual((await readdir(car.dir)).sort(), ['agarmanual_saab_900.pdf', 'manuals.json', 'sida.pdf']);
   const { search } = await getLibrary('saab_900_1993', root);
-  assert.equal(search('byta nyckelbatteri')[0].article.book, 'agarmanual_saab_900');
+  assert.equal(search('byta nyckelbatteri')[0]?.article.book, 'agarmanual_saab_900');
   assert.equal(idOf('___.pdf'), 'bok');
 });
 

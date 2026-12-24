@@ -1,16 +1,33 @@
 // Full-text search in the manuals (BM25), made for Swedish: words are compared without their
-// endings, and a search for "tryck" also finds compounds like "däcktrycket".
+// endings, a search for "tryck" also finds compounds like "däcktrycket", and for a compound that
+// the text does not use, like "nyckelbatteri", it finds articles with both "nyckel" and "batteri".
 const STOP = new Set(
   ('och att det som en ett är på i av för med jag min mitt mina kan hur vad var när vilken vilket vilka ska skall om den de till från eller ' +
     'man har du din ditt dina inte finns bilen bil bilens så här där något någon nån få får gör göra mig sig vill behöver måste ' +
-    'ha hade vara blir bli bör kunna skulle ju bara mycket många ofta').split(' '),
+    'ha hade vara blir bli bör kunna skulle ju bara mycket många ofta dags').split(' '),
 );
 const ENDINGS = ['ningarna', 'ningar', 'ningen', 'arnas', 'ernas', 'arna', 'erna', 'orna', 'ande', 'ning', 'ade', 'are', 'ens', 'ets', 'an', 'ar', 'er', 'or', 'en', 'et', 'na', 'as', 'a', 'e', 's', 't', 'n'];
+// In motor, sensor, generator and reflektor the last letters are not an ending, as they are in lampor.
+const WHOLE = /(ot|ns|at|kt|ess)or$/;
+// Words for the same thing. The manual may use another one than the question does.
+const SAME = [
+  'handbroms parkeringsbroms', 'reservdäck reservhjul nödhjul', 'bagagerum bagageutrymme lastutrymme', 'bagagelucka baklucka',
+  'hjulbult hjulskruv hjulmutter hjulmuttrar', 'kylarvätska kylvätska glykol', 'vindrutevätska spolarvätska', 'oljesticka mätsticka oljemätsticka',
+  'bilbarnstol barnstol barnskydd', 'nackstöd nackskydd huvudstöd', 'airbag krockkudde', 'stolsvärme sätesvärme', 'motorvärmare kupévärmare',
+  'backkamera parkeringskamera parkeringshjälpkamera', 'backsensor parkeringssensor parkeringshjälp', 'takräcke lasthållare', 'elhiss fönsterhiss',
+  'innerbelysning kupébelysning interiörbelysning', 'framlykta framlampa strålkastare', 'baklykta baklampa', 'tuta signalhorn', 'kofångare stötfångare',
+  'bensinmätare tankmätare bränslemätare', 'varvräknare varvtalsmätare', 'däcktrycksvarnare däcktrycksövervakning', 'pollenfilter kupéfilter',
+  'sotfilter partikelfilter', 'immobilizer startspärr',
+].map((group) => group.split(' ').map(stem));
 const FIELD = { title: 4, heading: 2, body: 1 };
+// How much of the question a hit must cover, where rare words count the most. Otherwise a question
+// about changing the timing belt finds everything that can be changed, except the belt.
+const COVER = 0.35;
 
 export const words = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
 export function stem(word) {
+  if (WHOLE.test(word)) return word;
   const ending = ENDINGS.find((e) => word.endsWith(e) && word.length - e.length >= 3);
   return ending ? word.slice(0, -ending.length) : word;
 }
@@ -23,6 +40,8 @@ function likeness(word, wanted) {
   if (word.startsWith(wanted) || s.endsWith(wanted)) return 0.6;
   return wanted.length >= 4 && word.includes(wanted) ? 0.35 : 0;
 }
+
+const best = (word, stems) => Math.max(...stems.map((s) => likeness(word, s)));
 
 export function createSearch(articles) {
   const postings = new Map(); // word -> [article, weight, article, weight, ...]
@@ -43,46 +62,81 @@ export function createSearch(articles) {
     }
   });
   const average = length.reduce((s, v) => s + v, 0) / Math.max(1, articles.length);
+  const known = new Set([...postings.keys()].map(stem));
 
+  /**
+   * What to look for: a list of parts that an article must have, each with the words that will do.
+   * That is one part, or two for a compound that the text does not use but has both halves of.
+   */
+  function divide(word) {
+    const whole = stem(word);
+    const group = SAME.find((g) => g.some((s) => whole.startsWith(s)));
+    if (group) return [group];
+    if (known.has(whole) || [...postings.keys()].some((w) => likeness(w, whole))) return [[whole]];
+    for (let i = 4; i <= word.length - 4; i++) {
+      const halves = [stem(word.slice(0, i)), stem(word.slice(i))];
+      if (halves.every((h) => known.has(h))) return halves.map((h) => [h]);
+    }
+    return [[whole]];
+  }
+
+  /** Which articles have one of the words: article -> [how much, how well the best word fits]. */
+  function find(stems) {
+    const found = new Map();
+    for (const [word, list] of postings) {
+      const like = best(word, stems);
+      if (!like) continue;
+      for (let i = 0; i < list.length; i += 2) {
+        const [much, most] = found.get(list[i]) ?? [0, 0];
+        found.set(list[i], [much + like * list[i + 1], Math.max(most, like)]);
+      }
+    }
+    return found;
+  }
+
+  /** The articles that have both, valued by the weaker one. */
+  const both = (a, b) => new Map([...a].filter(([n]) => b.has(n)).map(([n, v]) => [n, v.map((x, i) => Math.min(x, b.get(n)[i]))]));
+
+  /** @returns {{article, score: number, stems: string[]}[]} best first, stems is what was looked for */
   return function search(question, limit = 10) {
-    const stems = [...new Set(words(question).filter((w) => !STOP.has(w) && w.length > 1).map(stem))];
+    const asked = words(question).filter((w) => !STOP.has(w) && w.length > 1).map(divide);
+    const terms = [...new Map(asked.map((t) => [JSON.stringify(t), t])).values()];
+    const parts = terms.flat();
     const score = new Float64Array(articles.length);
     const hits = new Uint8Array(articles.length);
-    for (const wanted of stems) {
-      const tf = new Map();
-      for (const [word, list] of postings) {
-        const like = likeness(word, wanted);
-        if (!like) continue;
-        for (let i = 0; i < list.length; i += 2) tf.set(list[i], (tf.get(list[i]) ?? 0) + like * list[i + 1]);
-      }
-      const idf = Math.log(1 + (articles.length - tf.size + 0.5) / (tf.size + 0.5));
-      for (const [n, f] of tf) {
-        score[n] += (idf * f * 2.2) / (f + 1.2 * (0.25 + (0.75 * length[n]) / average));
+    const covered = new Float64Array(articles.length);
+    let all = 0;
+    for (const term of terms) {
+      const found = term.map(find).reduce(both);
+      const idf = Math.log(1 + (articles.length - found.size + 0.5) / (found.size + 0.5));
+      all += idf;
+      for (const [n, [much, most]] of found) {
+        score[n] += (idf * much * 2.2) / (much + 1.2 * (0.25 + (0.75 * length[n]) / average));
         hits[n] += 1;
+        covered[n] += idf * Math.sqrt(most);
       }
     }
     // Articles that answer all words, and say so in the title, come first.
-    const inTitle = (n) => stems.filter((s) => words(articles[n].title).some((w) => likeness(w, s) >= 0.6)).length / stems.length;
+    const inTitle = (n) => parts.filter((stems) => words(articles[n].title).some((w) => best(w, stems) >= 0.6)).length / parts.length;
     return [...score.keys()]
-      .filter((n) => score[n] > 0)
-      .map((n) => ({ article: articles[n], score: score[n] * (0.4 + (0.6 * hits[n]) / stems.length) * (1 + 0.5 * inTitle(n)) }))
+      .filter((n) => score[n] > 0 && covered[n] >= COVER * all)
+      .map((n) => ({ article: articles[n], stems: parts.flat(), score: score[n] * (0.4 + (0.6 * hits[n]) / terms.length) * (1 + 0.5 * inTitle(n)) }))
       .sort((a, b) => b.score - a.score)
       .slice(0, limit);
   };
 }
 
 /** A short piece of the text around the best hit, as [text, isHit] pairs. */
-export function snippet(text, question, size = 180) {
-  const stems = words(question).filter((w) => !STOP.has(w) && w.length > 1).map(stem);
+export function snippet(text, stems, size = 180) {
   const flat = text.replace(/^### .*$/gm, ' ').replace(/ \| /g, ' ').replace(/\s+/g, ' ').trim();
-  const found = [...flat.matchAll(/[\p{L}\p{N}]+/gu)].filter((m) => stems.some((s) => likeness(m[0].toLowerCase(), s) > 0));
-  let best = 0;
+  const found = [...flat.matchAll(/[\p{L}\p{N}]+/gu)].filter((m) => best(m[0].toLowerCase(), stems) > 0);
+  let start = 0;
   let most = 0;
   for (const m of found) {
     const near = found.filter((o) => o.index >= m.index && o.index < m.index + size).length;
-    if (near > most) [most, best] = [near, m.index];
+    if (near > most) [most, start] = [near, m.index];
   }
-  let from = Math.max(0, best - 40);
+  let from = Math.max(0, start - 40);
   if (from) from = flat.indexOf(' ', from) + 1;
   let to = Math.min(flat.length, from + size);
   if (to < flat.length) to = flat.lastIndexOf(' ', to);
