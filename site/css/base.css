@@ -96,7 +96,7 @@ button { cursor: pointer; }
 /* Top bar: one tab per car, then what to see about it */
 #bar { display: flex; align-items: stretch; gap: 0 28px; padding: 0 20px; background: var(--sheet); border-bottom: 1px solid var(--rule-2); }
 .cars, .views { display: flex; align-items: stretch; }
-.cars { gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.cars { gap: 4px; min-width: 0; overflow-x: auto; scrollbar-width: none; scroll-padding-right: 90px; }
 .cars a, .views a {
   position: relative; display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 0 12px;
   color: var(--ink-2); text-decoration: none; white-space: nowrap;
@@ -106,15 +106,22 @@ button { cursor: pointer; }
 .cars a[aria-current], .views a[aria-current] { color: var(--ink); }
 .cars a[aria-current]::after, .views a[aria-current]::after { content: ''; position: absolute; inset: auto 12px -1px; height: 3px; background: var(--red); }
 .cars a:not([aria-current]) .plate { opacity: 0.62; }
-.views { margin-left: auto; }
+/* With several cars only the chosen one has its name written out, and the way to all of them stays in sight */
+.cars:has(a:nth-child(4)) a:not([aria-current]) .car-name { display: none; }
+.cars a:last-child { position: sticky; right: 0; background: var(--sheet); }
+.views { flex: none; margin-left: auto; }
 .views a { font-weight: 500; }
-#bar .button { align-self: center; }
+#bar .button { flex: none; align-self: center; white-space: nowrap; }
 
 /* Pages made of text */
 .sheet { height: 100%; overflow-y: auto; }
 .sheet-inner { max-width: 1240px; margin: 0 auto; padding: 32px var(--gap) 72px; }
 
 .message { max-width: 520px; margin: 0 auto; padding: 72px var(--gap); display: grid; gap: 14px; justify-items: start; }
+
+@media (max-width: 1100px) {
+  .cars:has(a:nth-child(4)) .car-name { display: none; }
+}
 
 @media (max-width: 860px) {
   body { grid-template: 'bar' auto 'page' minmax(0, 1fr) / minmax(0, 1fr); }

@@ -44,6 +44,7 @@ function drawBar(view) {
       askButton,
     ],
   );
+  bar.querySelector('.cars [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 async function route() {
