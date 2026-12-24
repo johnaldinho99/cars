@@ -16,7 +16,7 @@ npm run manuals   # lägger handböckerna på plats, se nedan
 npm start         # http://localhost:8060, stoppa med Ctrl+C
 ```
 
-Utan API-nyckel fungerar allt utom chattens svar. Den söker då i handböckerna och bilens uppgifter.
+Utan API-nyckel fungerar allt utom chattens svar. Chatten visar då sökträffar ur handböckerna och bilens uppgifter.
 
 ### Handböckerna
 

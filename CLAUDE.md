@@ -12,7 +12,7 @@ Instruktioner för Claude Code i det här repot. Körning och filer: README.md. 
 - **Chatten svarar bara om bilen.** Svaret skrivs aldrig utan ett tydligt ja från `gate()`. Ändras regler, underlag eller modell: kör testerna och be John köra `npm run chat:check`. Gör inga riktiga API-anrop utan hans ok.
 - Nyckeln finns bara i `.env` och läses bara i `server/`. Skriv aldrig ut den.
 - Servern lyssnar bara på `127.0.0.1`. Ur en bilmapp skickas bara `3d/`, `images/` och `manuals/*.pdf`.
-- Var nya saker hör hemma: vy i `VIEWS` och `pages` (`site/js/app.js`), system i filtret i `viewer/systems.js`, material i `viewer/kit/materials.js`.
+- Var nya saker hör hemma: vy i `VIEWS` och `pages` (`site/js/app.js`), system i filtret i `viewer/systems.js`, material i `viewer/kit/materials.js`, vardagsord som sökningen missar i `SAME` (`server/manuals/search.js`).
 - Ändras läsningen av PDF:er: höj `PARSER_VERSION` i `server/manuals/parse.js`, annars används gamla index.
 
 3D-modellen:
