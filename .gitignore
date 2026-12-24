@@ -11,11 +11,26 @@ desktop.ini
 .env.*
 !.env.example
 
-# Volvo's manuals are copyrighted: they stay on this computer (npm run manuals)
-*/manuals/*.pdf
+# Number plates, readings, own notes, receipts, VIN, insurance: everything about one car and its owner
+private/
 
-# Search index built from the manuals
+# Copyrighted: the manuals stay on this computer (npm run manuals), and so does the search index made from them
+*.pdf
 .cache/
 
-# Receipts, VIN, insurance and other private papers
-private/
+# Photos of the cars, and pictures from the web
+/*/images/
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.heic
+*.heif
+*.avif
+*.gif
+*.bmp
+*.tif
+*.tiff
+# Approved screenshots of the 3D model, see also scripts/guard/approved.js
+!/docs/sprangskiss-farg.webp
+!/docs/sprangskiss-linjer.webp

@@ -9,6 +9,7 @@
     "manuals": "node scripts/manuals.js",
     "new-car": "node scripts/new-car.js",
     "parts": "node scripts/parts.js",
+    "guard": "node scripts/guard.js",
     "chat:check": "node --env-file-if-exists=.env scripts/chat-check.js",
     "test": "node --test tests/"
   },
