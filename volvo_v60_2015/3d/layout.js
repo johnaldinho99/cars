@@ -70,4 +70,7 @@ export const APART = {
   fuel: [120, -1250, 0],
   exhaust: [0, -1500, 0],
   towbar: [1350, -820, 0],
+  // behind the roof, only when they are switched on
+  rack: [2500, 900, 0],
+  roofbox: [2600, 1350, 0],
 };

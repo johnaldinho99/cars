@@ -19,8 +19,10 @@ import { interior } from './interior.js';
 import { electrics } from './electrics.js';
 import { safety } from './safety.js';
 import { towbar } from './towbar.js';
+import { rack } from './rack.js';
+import { roofbox } from './roofbox.js';
 
-const STEPS = [front, exterior, rear, doors, lights, structure, wheels, chassis, underbody, engine, drivetrain, cooling, interior, electrics, safety, towbar];
+const STEPS = [front, exterior, rear, doors, lights, structure, wheels, chassis, underbody, engine, drivetrain, cooling, interior, electrics, safety, towbar, rack, roofbox];
 
 /**
  * @param {object} kit the shared 3D kit
