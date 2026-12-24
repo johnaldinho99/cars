@@ -1,0 +1,80 @@
+[
+  {
+    "id": "agarmanual",
+    "title": "Ägarmanual",
+    "about": "Hela handboken: säkerhet, reglage, klimat, förarstöd, körning, underhåll, säkringar och specifikationer.",
+    "number": "TP 17441",
+    "edition": "Årsmodell 2015, utgåva 14w20",
+    "file": "agarmanual_tp17441.pdf",
+    "pages": 444,
+    "pageOffset": 2,
+    "bytes": 12922898,
+    "sha256": "7ee4fd101b8a676da2cfeed358c1c29886f96450fb16e947cb64d563a9aaa801",
+    "url": "https://web.archive.org/web/20240622020117id_/https://az685612.vo.msecnd.net/pdfs/e0ffcd4f710f4a92217cf80520b8ccf90590e58a/V60_Owners_Manual_MY15_se-SE_tp17441.pdf"
+  },
+  {
+    "id": "quick_guide",
+    "title": "Quick Guide",
+    "about": "Kortversionen i bilder: nyckel, start, säten, klimat, tankning.",
+    "number": "TP 17720",
+    "edition": "Årsmodell 2015",
+    "file": "quick_guide_tp17720.pdf",
+    "pages": 16,
+    "pageOffset": 0,
+    "bytes": 4844455,
+    "sha256": "451ac09250e6c46f50689af57f7ea27d6a25ff6e41f581919c0f83e7e5d0e816",
+    "url": "https://web.archive.org/web/20240622012924id_/https://az685612.vo.msecnd.net/pdfs/6462cc8451fa8223c958e27e6dec96fabec380a6/V60_Quick_Guide_MY15_SE_tp_17720.pdf"
+  },
+  {
+    "id": "sensus_infotainment",
+    "title": "Sensus Infotainment",
+    "about": "Ljud, media, Bluetooth och telefon. Gäller bilar utan anslutningsknapp (jordglob) på mittkonsolen.",
+    "number": "TP 17922",
+    "edition": "Årsmodell 2015",
+    "file": "sensus_infotainment_tp17922.pdf",
+    "pages": 94,
+    "pageOffset": 2,
+    "bytes": 2734809,
+    "sha256": "42cc81ab54cfc18364d04cd4f4dfc2c856a0a97725f0fb30086ab778773d7702",
+    "url": "https://web.archive.org/web/20240512001322id_/https://az685612.vo.msecnd.net/pdfs/411df279f4f3e0f1e4a72a3c81e062063318d5c2/Bosch-Supplement_MY15_SE_tp17922.pdf"
+  },
+  {
+    "id": "sensus_connect",
+    "title": "Sensus Connect Infotainment",
+    "about": "Ljud, media, internet, appar och telefon. Gäller bilar med anslutningsknapp (jordglob) på mittkonsolen.",
+    "number": "TP 17898",
+    "edition": "Årsmodell 2015",
+    "file": "sensus_connect_tp17898.pdf",
+    "pages": 108,
+    "pageOffset": 2,
+    "bytes": 3542027,
+    "sha256": "68340d7d76939796083b9fce948b52609b3773893ba92d26604e406f8a6addaf",
+    "url": "https://web.archive.org/web/20240511121813id_/https://az685612.vo.msecnd.net/pdfs/9371997311fd4afb75d556eac29e29f28ae2a6f1/Melco-Supplement_MY15_SE_tp17898.pdf"
+  },
+  {
+    "id": "sensus_navigation",
+    "title": "Sensus Navigation",
+    "about": "Navigationssystemet, om bilen har det.",
+    "number": "TP 17946",
+    "edition": "Årsmodell 2015",
+    "file": "sensus_navigation_tp17946.pdf",
+    "pages": 98,
+    "pageOffset": 2,
+    "bytes": 3518790,
+    "sha256": "dd0f4da1d5710f35f725d3d34807fbb0a16a53c22bfb263c62ab544b7e559814",
+    "url": "https://web.archive.org/web/20240511114538id_/https://az685612.vo.msecnd.net/pdfs/2503a3f6c957480e18fcb31b6565f3e1ad5a3a4f/Sensus_Navigation_MY15_SE_tp17946.pdf"
+  },
+  {
+    "id": "volvo_on_call",
+    "title": "Volvo On Call",
+    "about": "SOS, larm och fjärrfunktioner, om bilen har Volvo On Call.",
+    "number": "TP 17963",
+    "edition": "Årsmodell 2015",
+    "file": "volvo_on_call_tp17963.pdf",
+    "pages": 24,
+    "pageOffset": 2,
+    "bytes": 876952,
+    "sha256": "4726ff66489c1f9f62a39090794fccf142290f61919c50e63de8bf46a46eef77",
+    "url": "https://web.archive.org/web/20240511170032id_/https://az685612.vo.msecnd.net/pdfs/ac8528a7dacfb83074a67ed7a240c3f432634ace/VOC-MY15_SE_tp17963.pdf"
+  }
+]
