@@ -33,7 +33,7 @@ Arbetssätt:
 
 ## Teknik och invarianter
 
-- Stack: Node 22.12+, ES-moduler, Three.js, Claude API. Inget ramverk och inget byggsteg. Starta med `npm start`, testa med `npm test` (några sekunder).
+- Stack: Node 22.12+, ES-moduler, Three.js, Claude API. Inget ramverk och inget byggsteg. Starta med `npm start`, testa med `npm test` (cirka 10 sekunder).
 - UI-texter, utskrifter, dokumentation och chattens regler på svenska. Kod, kommentarer, filnamn och commits på engelska.
 - Internet Archive stoppar skript. Kringgå inte spärren, be John spara filerna med webbläsaren.
 - Allt om en viss bil ligger i bilens mapp. `server/` och `site/` ska fungera för vilken bil som helst, även utan `private/`.
