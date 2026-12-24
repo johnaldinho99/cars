@@ -10,6 +10,7 @@ Instruktioner för Claude Code i det här repot. Körning och filer: README.md. 
 - Allt om en viss bil ligger i bilens mapp. `server/` och `site/` ska fungera för vilken bil som helst.
 - Varje rad i `car.json` har en källa: `page` (tryckt sidnummer, i första boken om inte `book` anges) eller `source`. Gissa aldrig ett värde. Det som är oklart skrivs i `notes.md`.
 - **Chatten svarar bara om bilen.** Svaret skrivs aldrig utan ett tydligt ja från `gate()`. Ändras regler, underlag eller modell: kör testerna och be John köra `npm run chat:check`. Gör inga riktiga API-anrop utan hans ok.
+- En del i ett svar skrivs `[ord](del:id)`. Sidan gör bara länkar av de delar som servern har skickat med svaret, resten blir vanlig text.
 - Nyckeln finns bara i `.env` och läses bara i `server/`. Skriv aldrig ut den.
 - Servern lyssnar bara på `127.0.0.1`. Ur en bilmapp skickas bara `3d/`, `images/` och `manuals/*.pdf`.
 - Var nya saker hör hemma: vy i `VIEWS` och `pages` (`site/js/app.js`), system i filtret i `viewer/systems.js`, material i `viewer/kit/materials.js`, sidans accentfärg i `--accent` (`site/css/base.css`, används även av 3D-visaren), tillval som går att ta av bilen i `EXTRAS` (`viewer/systems.js`), vardagsord som sökningen missar i `SAME` (`server/manuals/search.js`).
@@ -18,6 +19,7 @@ Instruktioner för Claude Code i det här repot. Körning och filer: README.md. 
 3D-modellen:
 - Millimeter. X = 0 vid framaxeln och positiv bakåt, Y = 0 vid marken, Z positiv åt vänster. Modellera vänster sida, `pair()` och `sides()` speglar.
 - `build({ kit, plate, tick })` i `<bil>/3d/model.js` ger en `CarModel`. `ex` är hur långt en del åker isär, gruppernas avstånd står i `layout.js`.
+- Chatten läser delarna i `3d/parts.json`, inte i modellen. Kör `npm run parts` när en del har tillkommit, försvunnit eller fått nytt namn, ny text eller ny sida.
 - Tillval, som takboxen, är avslagna från början. Deras delar får bara höra till tillvalets system, annars blir de kvar när det slås av.
 - `cover: true` på en del som döljer andra gör den genomskinlig i röntgen, som karossen.
 - Karossen skärs ur ytorna i `skins.js` med linjerna i `lines.js`. Ändra linjen, inte delen, annars glipar panelerna.

@@ -13,6 +13,7 @@ En sida där varje bil i familjen har en egen flik med fakta, handbok, sprängsk
 | Sprängskiss | Three.js, modellen byggd i kod, 719 delar och 41 till för takräcke och takbox | Varje del kan få namn, text och sida i handboken, och inget behöver licensieras |
 | Streckade linjer | Ritas ovanpå 3D-bilden, inte som en egen modell | Fungerar för alla bilar och följer med när bilen dras isär |
 | Chatt | Två anrop, först en grind och sedan svaret. Claude Opus 5.6 | Det som inte gäller bilen stoppas innan något svar skrivs |
+| Delar i chatten | Listan sparas i `3d/parts.json`. Grinden säger vilka delar frågan rör och servern letar upp dem | Servern slipper bygga 3D-modellen, och svaret får några delar i stället för alla 760 |
 | Handböcker | Listas i git, PDF:erna bara på datorn | Volvo har upphovsrätten |
 | Fakta | Skrivs in för hand med källa | Går att kontrollera, och inget hämtas automatiskt från andras sidor |
 | Publikt repo | Registreringsnumret är med. Chassinummer, besiktningsstation, ägare och kvitton är det inte | |
