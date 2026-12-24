@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const CAR_ID = /^[a-z0-9]+(_[a-z0-9]+)*$/;
 
-async function readJson(file, fallback) {
+/** What a JSON file holds, or the fallback if there is no such file. */
+export async function readJson(file, fallback) {
   try {
     return JSON.parse(await readFile(file, 'utf8'));
   } catch (err) {
