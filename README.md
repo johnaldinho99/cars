@@ -115,7 +115,7 @@ Chatten arbetar i två steg:
 - 3D-modellen är förenklad. Yttermåtten stämmer, men delarna under skalet visar vad som finns och ungefär var. Använd handboken eller en verkstad när något ska lagas.
 - Fakta och miltal uppdateras inte av sig själva.
 - Sidan har ingen inloggning och svarar bara på den egna datorn.
-- Bara provad i Chrome.
+- Provad i Chrome och Firefox på Windows, inte i Safari.
 
 ## Licens
 
