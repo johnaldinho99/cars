@@ -7,6 +7,7 @@
     "start": "node --env-file-if-exists=.env server/index.js",
     "dev": "node --env-file-if-exists=.env --watch server/index.js",
     "manuals": "node scripts/manuals.js",
+    "new-car": "node scripts/new-car.js",
     "test": "node --test tests/"
   },
   "dependencies": {

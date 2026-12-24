@@ -57,7 +57,7 @@ export function createInfo() {
         car.notes && h('div', { class: 'notes' }, sections(markdown(car.notes, { page: (n, text) => pageLink(car, n, null, text) }))),
         car.facts?.length > 0 && h('section', { class: 'facts' }, h('h2', null, 'Fakta'), h('div', { class: 'facts-groups' }, car.facts.map((group) => factTable(car, group)))),
         h('footer', { class: 'info-foot' },
-          h('p', null, car.manuals[0] && `Sidnummer gäller ${car.manuals[0].title.toLowerCase()}en (${car.manuals[0].number}). `, sources.length > 0 && ['Övrigt är hämtat från ', sources.map((s, i) => [i > 0 && (i === sources.length - 1 ? ' och ' : ', '), h('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, s.title), ` ${s.fetched}`]), '.']),
+          h('p', null, car.manuals[0] && `Sidnummer gäller boken ${[car.manuals[0].title, car.manuals[0].number && `(${car.manuals[0].number})`].filter(Boolean).join(' ')}. `, sources.length > 0 && [car.manuals[0] ? 'Övrigt är hämtat från ' : 'Uppgifterna är hämtade från ', sources.map((s, i) => [i > 0 && (i === sources.length - 1 ? ' och ' : ', '), h('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, s.title), ` ${s.fetched}`]), '.']),
           h('p', null, 'Ändra uppgifterna i ', h('code', null, `${car.id}/car.json`), ' och ', h('code', null, `${car.id}/notes.md`), '.')),
       );
     },
