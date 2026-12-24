@@ -98,7 +98,7 @@ export class Linework {
     this.find = pass(EDGE, { a: { value: this.solid.texture }, b: { value: this.glass.texture }, px: v2(), width: { value: 1 } });
     this.draw = pass(DRAW, {
       edge: { value: this.edge.texture }, a: { value: this.solid.texture }, b: { value: this.glass.texture }, px: v2(), size: v2(), shift: v2(),
-      paper: { value: new THREE.Color('#ffffff') }, ink: { value: new THREE.Color('#111418') }, mark: { value: new THREE.Color('#ffcd00') },
+      paper: { value: new THREE.Color('#ffffff') }, ink: { value: new THREE.Color('#111418') }, mark: { value: new THREE.Color('#f0859f') },
       picked: { value: 0 }, hover: { value: 0 }, dash: { value: 6 }, gap: { value: 4 },
     });
     this.blend = pass('varying vec2 uv_; uniform sampler2D old; uniform sampler2D now; uniform float k; void main() { gl_FragColor = mix(texture2D(old, uv_), texture2D(now, uv_), k); }', { old: { value: null }, now: { value: null }, k: { value: 1 } });

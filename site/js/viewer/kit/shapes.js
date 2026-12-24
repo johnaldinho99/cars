@@ -8,6 +8,12 @@ import { curve } from './spline.js';
 
 const rad = Math.PI / 180;
 
+// Round shapes get more corners than asked for, so that they still look round when one part
+// fills the whole picture. Few corners are meant to be seen, as on a hexagon. A multiple of
+// four puts corners at the outermost points, so that the size stays exact.
+const FINE = 1.6;
+const fine = (corners, few = 12) => (corners < few ? corners : Math.round((corners * FINE) / 4) * 4);
+
 // ---------------------------------------------------------------- basics
 
 /** Keeps position, normal and index; everything else would block merging. */
@@ -191,6 +197,7 @@ export function box(w, h, d, r = Math.min(w, h, d) * 0.12, steps = 1) {
  * centre, out, up and back to the centre gives a closed solid with outward normals.
  */
 export function lathe(profile, { axis = 'y', seg = 32, from = 0, to = 360, crease = 32 } = {}) {
+  seg = fine(seg);
   const P = [];
   const N = [];
   const I = [];
@@ -271,12 +278,12 @@ export function ring(ro, ri, len, axis = 'y', { seg = 32, bevel = Math.min(ro - 
 }
 
 export function ball(r, { seg = 20, squash = 1 } = {}) {
-  const g = clean(new THREE.SphereGeometry(r, seg, Math.round(seg * 0.6)));
+  const g = clean(new THREE.SphereGeometry(r, fine(seg), Math.round(fine(seg) * 0.6)));
   return squash === 1 ? g : g.scale(1, squash, 1);
 }
 
 export function torus(r, tube, axis = 'y', { seg = 40, radial = 10, arc = 360 } = {}) {
-  const g = clean(new THREE.TorusGeometry(r, tube, radial, seg, arc * rad));
+  const g = clean(new THREE.TorusGeometry(r, tube, fine(radial, 8), fine(seg), arc * rad));
   if (axis === 'x') g.rotateY(90 * rad);
   if (axis === 'y') g.rotateX(90 * rad);
   return g;
@@ -398,6 +405,7 @@ export function sweep(path, outline, { up = [0, 1, 0], closed = false, caps = tr
 /** Round pipe, hose or rod through points. r is a radius or a function of 0..1. */
 export function pipe(path, r, { smooth = Math.max(8, path.length * 6), radial = 10, closed = false, caps = true } = {}) {
   const pts = (smooth ? curve(path, smooth, { closed }) : path).map(V);
+  radial = fine(radial, 8);
   const n = pts.length;
   const P = [];
   const N = [];
