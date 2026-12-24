@@ -47,7 +47,7 @@ export function chassis(model, ctx) {
   const head = [34, 884, 594];
   const strut = f.sides([0, 760, -60]);
   strut.add('stotdampare_fram', 'Stötdämpare fram', { black_steel: [aim(cyl(26, 210, 'y').translate(0, 105, 0), foot, head), aim(mv(lathe([[26, 0], [66, 6], [74, 20], [70, 20], [60, 12], [26, 8]], { axis: 'y', seg: 36 }), 0, 176, 0), foot, head)], steel: aim(mv(cyl(11, 250, 'y'), 0, 320, 0), foot, head) }, { ex: [0, -160, 0], info: 'Dämpar fjäderns rörelser. Bildar tillsammans med fjädern ett fjäderben (McPherson).' });
-  strut.add('fjader_fram', 'Spiralfjäder fram', { blue: aim(mv(coil(66, 6.5, 218, 5.2, { r2: 58 }), 0, 188, 0), foot, head) }, { ex: [0, 60, 60] });
+  strut.add('fjader_fram', 'Spiralfjäder fram', { black_steel: aim(mv(coil(66, 6.5, 218, 5.2, { r2: 58 }), 0, 188, 0), foot, head) }, { ex: [0, 60, 60] });
   strut.add('dammskydd_fram', 'Dammskydd och genomslagsgummi', { rubber: aim(mv(bellows(27, 25, 150, 8), 0, 220, 0), foot, head), yellow: aim(mv(bellows(20, 17, 60, 3), 0, 366, 0), foot, head) }, { ex: [0, 200, -60] });
   strut.add('fjaderbenslager', 'Fjäderbenslager', { rubber: aim(mv(lathe([[12, 0], [62, 0], [66, 8], [58, 18], [34, 30], [12, 30]], { axis: 'y', seg: 36 }), 0, 414, 0), foot, head), steel: aim(mv(ring(66, 56, 5, 'y'), 0, 410, 0), foot, head) }, { ex: [0, 380, 0], info: 'Övre fäste med lager, så att fjäderbenet kan vridas när du styr.' });
 
@@ -86,7 +86,7 @@ export function chassis(model, ctx) {
   r.add('ovre_lank', 'Övre länkarm bak', { iron: link([2790, 452, 330], [2790, 470, 690], 34, 26) }, { ex: [0, 230, -120] });
   r.add('fjaderlank', 'Undre länkarm bak', { iron: [mv(extrude([[2800, 300], [2860, 300], [2912, 480], [2912, 610], [2870, 730], [2820, 730], [2780, 610], [2780, 480]], 16, { axis: 'y', r: 20, bevel: 5 }), 0, 236, 0), mv(ring(66, 56, 16, 'y'), 2846, 250, 546), mv(cyl(21, 42, 'x'), 2832, 240, 308), mv(cyl(20, 42, 'x'), 2846, 240, 724)] }, { ex: [40, -260, -60], info: 'Bär fjädern. Den tyngst belastade länken i bakvagnen.' });
   r.add('parallellstag', 'Styrlänk bak', { black_steel: link([2664, 268, 330], [2690, 262, 716], 22, 18, 19) }, { ex: [-110, -190, -60], info: 'Ställer in hjulvinkeln (toe) bak.' });
-  r.add('fjader_bak', 'Spiralfjäder bak', { blue: mv(coil(56, 6.5, 214, 5, { r2: 50 }), 2846, 250, 546) }, { ex: [30, 210, 20] });
+  r.add('fjader_bak', 'Spiralfjäder bak', { black_steel: mv(coil(56, 6.5, 214, 5, { r2: 50 }), 2846, 250, 546) }, { ex: [30, 210, 20] });
   r.add('fjadersate_bak', 'Fjädersäten bak', { rubber: [mv(ring(60, 34, 12, 'y'), 2846, 470, 546), mv(cyl(22, 60, 'y', { r2: 15 }), 2846, 432, 546)] }, { ex: [30, 420, 20] });
   r.add('stotdampare_bak', 'Stötdämpare bak', { black_steel: rod([2876, 246, 690], [2912, 470, 664], 24, { radial: 20 }), steel: [rod([2912, 470, 664], [2934, 606, 648], 10), mv(cyl(16, 36, 'x'), 2876, 240, 690)], rubber: mv(lathe([[10, 0], [36, 0], [38, 14], [24, 24], [10, 24]], { axis: 'y', seg: 28 }), 2934, 600, 648) }, { ex: [170, 90, 40] });
   rs.add('krangningshammare_bak', 'Krängningshämmare bak', { black_steel: pipe([[2790, 276, -640], [2900, 280, -600], [2988, 318, -480], [2996, 326, -300], [2996, 326, 300], [2988, 318, 480], [2900, 280, 600], [2790, 276, 640]], 9.5, { smooth: 70 }), rubber: both(mv(cyl(19, 34, 'z'), 2996, 326, 280)) }, { ex: [270, 60, 0] });
@@ -108,8 +108,8 @@ export function chassis(model, ctx) {
     pipe([[-304, 650, 480], [-280, 690, 462], [-90, 696, 462], [180, 742, 410], [196, 772, 384]], 2.4),
     pipe([[-276, 650, 480], [-240, 650, 470], [-140, 560, 500], [-90, 520, 530]], 2.4),
     pipe([[-332, 650, 514], [-420, 690, 480], [-560, 690, 300], [-570, 690, -300], [-420, 660, -500], [-140, 560, -500], [-90, 520, -530]], 2.4, { smooth: 50 }),
-    pipe([[-304, 650, 514], [-240, 640, 512], [60, 560, 480], [330, 380, 410], [520, 196, 370], [1200, 186, 360], [1900, 190, 360], [2200, 300, 420], [2560, 416, 470], [2780, 430, 520]], 2.4, { smooth: 70 }),
-    pipe([[-276, 650, 514], [-230, 630, 506], [60, 546, 474], [330, 366, 404], [520, 188, 356], [1200, 178, 346], [1900, 182, 346], [2160, 290, 300], [2540, 420, 200], [2560, 430, -300], [2620, 426, -460], [2780, 430, -520]], 2.4, { smooth: 80 }),
+    pipe([[-304, 650, 514], [-240, 640, 512], [60, 560, 480], [330, 380, 410], [470, 224, 380], [560, 196, 368], [900, 188, 362], [1300, 186, 360], [1700, 188, 360], [1880, 194, 362], [1980, 214, 372], [2200, 300, 420], [2560, 416, 470], [2780, 430, 520]], 2.4, { smooth: 70 }),
+    pipe([[-276, 650, 514], [-230, 630, 506], [60, 546, 474], [330, 366, 404], [470, 216, 368], [560, 188, 354], [900, 182, 348], [1300, 180, 346], [1700, 182, 346], [1880, 188, 346], [1970, 208, 338], [2160, 290, 300], [2540, 420, 200], [2560, 430, -300], [2620, 426, -460], [2780, 430, -520]], 2.4, { smooth: 80 }),
   ];
   model.group('bromsar', apart.brakePipes).add('bromsror', 'Bromsrör', { copper: lines }, { info: 'Stålrör som leder bromsvätskan till hjulen. Rost på rören är en vanlig anmärkning på äldre bilar.' });
 }

@@ -21,7 +21,7 @@ export function structure(model, ctx) {
     const x = lerp(1936, 3550, v);
     const z = lerp(-1, 1, u) * (640 - 95 * smoothstep(3280, 3550, x)); // narrower where the bumper curves in
     const kick = 212 + 150 * smoothstep(1936, 2030, x) + 100 * smoothstep(2300, 2460, x);
-    const well = 168 * (1 - smoothstep(255, 315, Math.hypot(x - 3120, z)));
+    const well = 40 * (1 - smoothstep(255, 315, Math.hypot(x - 3120, z)));
     return [x, kick + tunnel(z, 190 * (1 - smoothstep(1940, 2040, x)), 170) - well + beads(x * 0.8, z * 0.9) * smoothstep(2520, 2600, x) * (Math.hypot(x - 3120, z) > 340 ? 1 : 0), z];
   }, 56, 64);
   body.add('golv_bak', 'Golvplåt bak med bagagerumsgolv', { shell: rearFloor.cut(() => -1, { edge: 6 }) }, { ex: [250, -420, 0], info: 'Under baksätet är golvet upphöjt för bränsletanken. Längst bak finns en grop för verktyg och punkteringssats.' });
@@ -50,12 +50,12 @@ export function structure(model, ctx) {
   ctx.inner = { side: innerSide, ring, wall, opening, frontFloor, rearFloor }; // the cabin module dresses these
   sides.add('dorrkarm', 'Dörröppningar med A-, B- och C-stolpe', { shell: [innerSide.cut((x, y) => ring(x, y), { edge: 34, edgeLean: 5 }), innerSide.coarse(2).cut((x, y) => ring(x, y) + 3, { inset: 40, edge: 0 })] }, { ex: [0, 0, 260], info: 'Stolparna och takkanten bildar en bur runt kupén. B-stolpen är av höghållfast stål.' });
   sides.add('b_stolpe', 'Förstärkning i B-stolpen', { steel: loft([[1602, 250, 846, 120, 60], [1602, 420, 868, 92, 58], [1612, 700, 872, 84, 56], [1650, 960, 772, 80, 46], [1700, 1180, 692, 74, 40], [1730, 1322, 616, 96, 36]].map(([x, y, z, w, d]) => rrect(w, d, 8, 0, 0, 2).map(([a, b]) => [x + a, y, z - 46 + b]))) }, { ex: [0, 0, 460], system: 'sakerhet', info: 'Tar upp krafter vid sidokrock och för dem vidare till golv och tak.' });
-  sides.add('troskelbalk', 'Tröskelbalk', { shell: loft([440, 900, 1500, 2100, 2420].map((x) => atX(x, [[772, 168], [840, 168], [868, 200], [866, 262], [838, 280], [782, 280], [764, 236]]))) }, { ex: [0, -230, 330], info: 'Kraftig balk under dörrarna. Domkraften ansätts mot fästena här.', page: 354 });
-  sides.add('bakstycke_inre', 'Bakre sidoplåt, inre', { shell: [house.coarse(2).cut((x, y, z) => Math.max(2700 - x, 34 - L.tail(x, y), -grow(L.sideWindow, 14)(x, y), 400 - z), { inset: 40, edge: 18 })] }, { ex: [0, 0, 330] });
+  sides.add('troskelbalk', 'Tröskelbalk', { shell: loft([440, 900, 1500, 2100, 2376].map((x) => atX(x, [[772, 168], [840, 168], [868, 200], [866, 262], [838, 280], [782, 280], [764, 236]]))) }, { ex: [0, -230, 330], info: 'Kraftig balk under dörrarna. Domkraften ansätts mot fästena här.', page: 354 });
+  sides.add('bakstycke_inre', 'Bakre sidoplåt, inre', { shell: [house.coarse(2).cut((x, y, z) => Math.max(2612 - x, 34 - L.tail(x, y), -grow(L.sideWindow, 14)(x, y), 400 - z), { inset: 40, edge: 18 })] }, { ex: [0, 0, 330] });
 
   // ---- beams
   sides.add('langbalk_fram', 'Längsgående balk fram', { shell: loft([[-742, 508, 455, 74, 116], [-420, 508, 455, 74, 122], [-60, 500, 452, 76, 126], [180, 452, 448, 80, 118], [360, 300, 440, 84, 92], [520, 206, 430, 90, 62], [900, 192, 420, 90, 46]].map(([x, y, z, w, h]) => atX(x, rrect(w, h, 10, z, y, 2)))) }, { ex: [-260, -330, 180], info: 'Bär motor och framvagn. Deformeras stegvis vid en frontalkrock.' });
-  sides.add('langbalk_bak', 'Längsgående balk bak', { shell: loft([[2130, 226, 640, 76, 70], [2330, 330, 575, 78, 84], [2620, 440, 535, 80, 88], [3000, 430, 530, 80, 90], [3500, 410, 530, 78, 92]].map(([x, y, z, w, h]) => atX(x, rrect(w, h, 10, z, y, 2)))) }, { ex: [260, -330, 160] });
+  sides.add('langbalk_bak', 'Längsgående balk bak', { shell: loft([[2130, 226, 640, 76, 70], [2330, 330, 575, 78, 84], [2620, 440, 535, 80, 88], [3000, 432, 520, 80, 90], [3200, 428, 490, 80, 92], [3380, 418, 466, 78, 92], [3510, 416, 466, 78, 92]].map(([x, y, z, w, h]) => atX(x, rrect(w, h, 10, z, y, 2)))) }, { ex: [260, -330, 160] });
   sides.add('skarmbalk', 'Övre skärmbalk', { shell: loft([[520, 872, 752, 40, 90], [330, 900, 742, 44, 76], [40, 858, 714, 44, 60], [-300, 778, 672, 42, 52], [-560, 712, 606, 40, 46]].map(([x, y, z, w, h]) => atX(x, rrect(w, h, 8, z, y, 2)))) }, { ex: [-160, 200, 420] });
   // Front wheel house with the tower that carries the strut.
   const house2 = skinFrom((u, v) => {
@@ -67,9 +67,9 @@ export function structure(model, ctx) {
   }, 36, 22);
   const top = lathe([[34, 0], [70, 0], [84, 5], [106, -4], [112, -40], [116, -130]], { axis: 'y', seg: 36 });
   sides.add('fjadertorn', 'Fjädertorn och hjulhus fram', { shell: [house2.cut((x, y) => y - 888 + Math.max(0, -60 - x) * 0.3, { edge: 5 }), mv(top, 34, 884, 594)], steel: bolts([[34, 890, 642], [-10, 890, 566], [78, 890, 566]], 10, 16) }, { ex: [-60, 260, 260], info: 'Fjäderbenet skruvas fast i tornets ovansida.' });
-  const rearHouse = lathe([[388, 560], [384, 720], [376, 790]], { axis: 'z', seg: 40, from: 6, to: 174 });
-  const rearInner = extrude([...disc(0, 0, 386, 40).filter(([, y]) => y > 60), [-300, 60], [300, 60]].sort((a, b) => Math.atan2(a[1] - 100, a[0]) - Math.atan2(b[1] - 100, b[0])), 4, { bevel: 0 });
-  sides.add('hjulhus_bak', 'Hjulhus bak', { shell: [mv(rearHouse, 2780, 275, 0), mv(rearInner, 2780, 275, 560)] }, { ex: [60, 160, 260] });
+  const rearHouse = lathe([[424, 560], [420, 720], [414, 800]], { axis: 'z', seg: 40, from: 4, to: 176 });
+  const rearInner = extrude([...disc(0, 0, 422, 40).filter(([, y]) => y > 30), [-330, 30], [330, 30]].sort((a, b) => Math.atan2(a[1] - 80, a[0]) - Math.atan2(b[1] - 80, b[0])), 4, { bevel: 0 });
+  sides.add('hjulhus_bak', 'Hjulhus bak', { shell: [mv(rearHouse, 2782, 317, 0), mv(rearInner, 2782, 317, 560)] }, { ex: [60, 160, 260] });
 
   // ---- cross members
   const cross = (x, y, w, h, half) => sweep([[x, y, -half], [x, y, half]], [[-w / 2 - 16, 0], [w / 2 + 16, 0], [w / 2, h], [-w / 2, h]]);
@@ -78,7 +78,7 @@ export function structure(model, ctx) {
   body.add('tvarbalk_2', 'Tvärbalk under framsätena, bakre', { shell: arched(1400, 740) }, { ex: [0, -140, 0] });
   body.add('tvarbalk_3', 'Tvärbalk framför baksätet', { shell: cross(2010, 372, 70, 46, 640) }, { ex: [60, -140, 0] });
   body.add('tvarbalk_4', 'Tvärbalk över bakaxeln', { shell: cross(2470, 470, 80, 48, 560) }, { ex: [140, -140, 0] });
-  body.add('bakplat', 'Bakre tvärplåt', { shell: sweep([[3478, 470, -560], [3508, 470, -300], [3516, 470, 0], [3508, 470, 300], [3478, 470, 560]], [[-8, -110], [8, -110], [12, 60], [6, 146], [46, 152], [46, 142], [-6, 134], [-10, 60]], { smooth: 20 }) }, { ex: [420, -60, 0], info: 'Här sitter låsbygeln för bakluckan.' });
+  body.add('bakplat', 'Bakre tvärplåt', { shell: sweep([[3478, 470, -560], [3508, 470, -300], [3516, 470, 0], [3508, 470, 300], [3478, 470, 560]], [[-8, -10], [8, -10], [12, 60], [6, 146], [46, 152], [46, 142], [-6, 134], [-10, 60]], { smooth: 20 }) }, { ex: [420, -60, 0], info: 'Här sitter låsbygeln för bakluckan.' });
   sides.add('bakstolpe_nedre', 'Bakstolpe, nedre del', { shell: extrude([[-90, -120], [60, -150], [80, 40], [40, 230], [-60, 190]], 6, { axis: 'x', r: 20 }).translate(3462, 720, 566) }, { ex: [360, 60, 160] });
   body.add('takbalk_fram', 'Takbalk över vindrutan', { shell: header((i) => house.point(i, house.nv), (p) => p[0] < 1215, 26) }, { ex: [-120, 520, 0] });
   function header(get, ok, down) {
@@ -96,11 +96,11 @@ export function structure(model, ctx) {
 
   // ---- front carrier and crash beams
   body.add('frontbrygga', 'Övre frontbalk', { shell: sweep([[-600, 748, -600], [-752, 742, -430], [-796, 738, 0], [-752, 742, 430], [-600, 748, 600]], [[-36, -10], [36, -10], [36, 8], [20, 12], [-20, 12], [-36, 8]], { smooth: 26 }), plastic: [mv(box(46, 40, 90, 4), -786, 716, 0), both(mv(box(40, 60, 34, 4), -700, 706, 470))] }, { ex: [-620, 260, 0], info: 'Bär huvlåset och övre delen av kylpaketet.' });
-  const beamPath = lower.path(-590, 590, 512, { inset: 132, n: 24 });
+  const beamPath = lower.path(-590, 590, 470, { inset: 132, n: 24 });
   body.add('krockbalk_fram', 'Krockbalk fram', { alu: sweep(beamPath, [[-26, -56], [26, -56], [26, -36], [12, -30], [12, -8], [26, -4], [26, 4], [12, 8], [12, 30], [26, 36], [26, 56], [-26, 56]]) }, { ex: [-1180, 0, 0], system: 'sakerhet', info: 'Fördelar kraften till båda sidors längsgående balkar.' });
   sides.add('krockbox_fram', 'Krockbox fram', { alu: loft([[-748, 78, 108], [-770, 70, 100], [-790, 78, 108], [-806, 70, 98]].map(([x, w, h]) => atX(x, rrect(w, h, 8, 455, 510, 2)))), steel: mv(box(8, 150, 116, 3), -744, 510, 455) }, { ex: [-880, 0, 0], system: 'sakerhet', info: 'Knycklas ihop vid lätta krockar och skyddar balkarna bakom. Byts som en egen del.' });
-  body.add('krockbalk_bak', 'Krockbalk bak', { steel: sweep([...lower.path(5130, L.end, 520, { inset: 104, n: 14 }), ...lower.path(-L.end, -5130, 520, { inset: 104, n: 14 }).slice(1)], [[-20, -50], [16, -50], [16, 50], [-20, 50]]) }, { ex: [1650, -250, 0], system: 'sakerhet' });
-  sides.add('fastplat_bak', 'Fäste för krockbalk bak', { steel: [mv(box(56, 92, 74, 4), 3546, 512, 500), mv(box(8, 130, 110, 3), 3518, 512, 500)] }, { ex: [1300, -250, 0], system: 'sakerhet' });
+  body.add('krockbalk_bak', 'Krockbalk bak', { steel: sweep([...lower.path(5190, L.end, 500, { inset: 104, n: 14 }), ...lower.path(-L.end, -5190, 500, { inset: 104, n: 14 }).slice(1)], [[-20, -50], [16, -50], [16, 50], [-20, 50]]) }, { ex: [1650, -250, 0], system: 'sakerhet' });
+  sides.add('fastplat_bak', 'Fäste för krockbalk bak', { steel: [mv(box(56, 92, 62, 4), 3546, 512, 468), mv(box(8, 206, 76, 3), 3518, 474, 468)] }, { ex: [1300, -250, 0], system: 'sakerhet' });
 
   // ---- closing plates and mats
   sides.add('underredsskydd', 'Underredsskydd', { plastic: extrude([[480, 190], [2050, 190], [2120, 330], [2130, 690], [2050, 736], [500, 736], [470, 620]], 4, { axis: 'y', r: 26, holes: [disc(900, 460, 16), disc(1500, 460, 16)] }).translate(0, 172, 0) }, { ex: [0, -800, 60], info: 'Släta plastskivor som minskar luftmotståndet och skyddar underredet.' });

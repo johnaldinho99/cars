@@ -3,7 +3,9 @@
 import { APART } from './layout.js';
 import { createSkins } from './skins.js';
 import { createLines } from './lines.js';
+import { front } from './front.js';
 import { exterior } from './exterior.js';
+import { rear } from './rear.js';
 import { doors } from './doors.js';
 import { lights } from './lights.js';
 import { structure } from './structure.js';
@@ -17,7 +19,7 @@ import { interior } from './interior.js';
 import { electrics } from './electrics.js';
 import { safety } from './safety.js';
 
-const STEPS = [exterior, doors, lights, structure, wheels, chassis, underbody, engine, drivetrain, cooling, interior, electrics, safety];
+const STEPS = [front, exterior, rear, doors, lights, structure, wheels, chassis, underbody, engine, drivetrain, cooling, interior, electrics, safety];
 
 /**
  * @param {object} kit the shared 3D kit

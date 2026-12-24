@@ -28,11 +28,11 @@ export class Skin {
     }
   }
 
-  /** Moves the surface along its normals by f(x, y, z) mm: creases, flares, dents. */
+  /** Moves the surface along its normals by f(x, y, z, s) mm: creases, flares, dents. */
   displace(f) {
     const { pos, nor } = this;
     for (let k = 0; k < pos.length; k += 3) {
-      const d = f(pos[k], pos[k + 1], pos[k + 2], nor, k);
+      const d = f(pos[k], pos[k + 1], pos[k + 2], this.s[(k / 3) % (this.nu + 1)]);
       if (d) for (let c = 0; c < 3; c++) pos[k + c] += nor[k + c] * d;
     }
     this.nor = this.#normals();

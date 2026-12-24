@@ -16,7 +16,7 @@ export function doors(model, ctx) {
 
   const make = (id, title, shape, spec, group) => {
     const { handle, glasses, bar, holes, hinge, lockAt, speaker, winder, armrest, beam, ex } = spec;
-    const bowl = (x, y) => Math.hypot((x - handle[0]) / 58, (y - handle[1]) / 33) * 33 - 33;
+    const bowl = circle(handle[0], handle[1], 50);
     const inGlass = (x, y) => Math.min(...glasses.map((f) => f(x, y)));
     const d = model.sides('kaross', ex, group);
 
@@ -69,11 +69,11 @@ export function doors(model, ctx) {
     const at = lower.at(handle[0], handle[1], (a, b, z) => z > 500);
     const grip = sweep([[-126, 0, 2], [-112, 0, 15], [-70, 0, 27], [0, 0, 32], [70, 0, 29], [112, 0, 18], [126, 0, 2]], rrect(15, 33, 7), { smooth: 24, scale: (t) => 0.72 + 0.28 * Math.sin(Math.PI * clamp(t)) ** 0.5 });
     const cup = lathe([[0, -26], [22, -23], [40, -14], [52, -2], [60, 0]], { axis: 'z', seg: 40 });
-    cup.scale(0.97, 0.56, 1);
+    cup.scale(0.86, 0.86, 1);
     d.add(`${id}_handtag`, `${title}, ytterhandtag`, { paint: [stick(grip, at), stick(cup, at, [0, 1, 0], -1)] }, { ex: [0, 0, 700], info: 'Fjädrande handtag med lackerad kåpa.' });
 
     // Trim
-    const inside = (x, y) => Math.max(shape(x, y) + 34, y - 965);
+    const inside = (x, y) => Math.max(shape(x, y) + 34, y - skins.waist(x) + 18);
     const speakerHole = circle(speaker[0], speaker[1], speaker[2]);
     const pad = roundRect(armrest[0], armrest[1] + 118, armrest[2] * 1.55, 150, 40);
     d.add(`${id}_kladsel`, `${title}, klädsel`, {
@@ -92,7 +92,7 @@ export function doors(model, ctx) {
     }, { ex: [0, 0, -210], system: 'el' });
     const ih = skinAt(armrest[0] - armrest[2] * 0.62, armrest[1] + 160, 128);
     d.add(`${id}_innerhandtag`, `${title}, innerhandtag`, { satin: mv(sweep([[-52, 0, 0], [0, 6, -14], [52, 0, -4]], rrect(9, 24, 4), { smooth: 10 }), ...ih), plastic: mv(box(130, 46, 10, 5), ih[0], ih[1], ih[2] + 6) }, { ex: [0, 0, -560], system: 'interior' });
-    d.add(`${id}_fuktskydd`, `${title}, fuktskydd`, { tank: lowerC.cut((x, y) => Math.max(shape(x, y) + 46, y - 930, -circle(speaker[0], speaker[1], speaker[2] - 6)(x, y)), { inset: 100, edge: 0 }) }, { ex: [0, 0, -110], info: 'Tät folie som håller vatten borta från klädsel och elektronik.' });
+    d.add(`${id}_fuktskydd`, `${title}, fuktskydd`, { tank: lowerC.cut((x, y) => Math.max(shape(x, y) + 46, y - skins.waist(x) + 45, -circle(speaker[0], speaker[1], speaker[2] - 6)(x, y)), { inset: 100, edge: 0 }) }, { ex: [0, 0, -110], info: 'Tät folie som håller vatten borta från klädsel och elektronik.' });
 
     // Hinges, stay, seal
     const hg = hinge.map(([x, y]) => skinAt(x, y, 66));
@@ -100,7 +100,7 @@ export function doors(model, ctx) {
     const st = skinAt(hinge[0][0], (hinge[0][1] + hinge[1][1]) / 2, 74);
     d.add(`${id}_dorrstopp`, `${title}, dörrstopp`, { black_steel: [mv(extrude([[0, -9], [150, -13], [156, 13], [0, 9]], 7, { r: 5, axis: 'z' }), st[0] - 20, st[1], st[2]), mv(box(36, 46, 38, 4), st[0] + 32, st[1], st[2])] }, { ex: [-120, -20, 60] });
     const onBody = ([x, y], inset) => {
-      const g = y > 930 ? house.at(x, y, (u, v, z) => z > 400) : lower.at(x, y, (u, v, z) => z > 500);
+      const g = y > skins.waist(x) - 4 ? house.at(x, y, (u, v, z) => z > 400) : lower.at(x, y, (u, v, z) => z > 500);
       return g.p.map((v, c) => v - g.n[c] * inset);
     };
     const cx = shape.points.reduce((sum, p) => sum + p[0], 0) / shape.points.length;
@@ -111,9 +111,9 @@ export function doors(model, ctx) {
 
   const front = make('framdorr', 'Framdörr', L.frontDoor, {
     ex: apart.frontDoors,
-    handle: [1384, 773],
+    handle: [1372, 808],
     glasses: [L.frontGlass],
-    bar: [(x, y) => 1.0 * (1600 - x) - (1100 - y) * 0.242 - 30],
+    bar: [(x, y) => 1585 + (y - 1100) * 0.228 - x],
     holes: [polygon([[640, 400], [1010, 340], [1040, 880], [640, 860]], 60), polygon([[1100, 340], [1430, 340], [1420, 640], [1110, 640]], 60), polygon([[1110, 700], [1440, 700], [1450, 880], [1110, 880]], 40)],
     hinge: [[560, 760], [560, 440]],
     lockAt: [1545, 770],
@@ -124,20 +124,20 @@ export function doors(model, ctx) {
   });
   make('bakdorr', 'Bakdörr', L.rearDoor, {
     ex: apart.rearDoors,
-    handle: [2371, 825],
+    handle: [2349, 883],
     glasses: [L.rearGlass, L.fixedGlass],
-    bar: [(x, y) => x - (1762 - (1300 - y) * 0.245)],
+    bar: [(x, y) => x - 1752 - (y - 1300) * 0.2545],
     holes: [polygon([[1690, 340], [2020, 340], [2030, 880], [1720, 880]], 60), polygon([[2090, 420], [2230, 440], [2330, 620], [2090, 640]], 50), polygon([[2090, 700], [2400, 700], [2470, 860], [2100, 880]], 40)],
     hinge: [[1612, 760], [1598, 440]],
-    lockAt: [2560, 850],
+    lockAt: [2516, 866],
     speaker: [1780, 470, 72],
     winder: [2010, 730, 170],
     armrest: [2110, 680, 200],
-    beam: [[1650, 690], [2260, 470]],
+    beam: [[1650, 690], [2232, 480]],
   });
 
   // Fixed divider between the two rear panes, switches, mirrors.
-  const barShape = polygon([[2331, 1290], [2374, 1290], [2330, 1000], [2284, 1000]]);
+  const barShape = polygon([[2334, 1308], [2384, 1307], [2326, 1000], [2278, 1000]]);
   const rd = model.sides('kaross', apart.rearDoors);
   rd.add('bakdorr_delare', 'Bakdörr, glasdelare', { gloss: house.cut((x, y) => Math.max(barShape(x, y), L.rearDoor(x, y) + 26), { inset: -1, edge: 18 }) }, { ex: [0, 0, 700] });
 
@@ -161,7 +161,7 @@ export function doors(model, ctx) {
     });
   // [z, x, y, forward, back, half height]
   const shell = [
-    [846, 742, 968, 40, 30, 40], [858, 742, 970, 66, 40, 60], [884, 742, 976, 88, 46, 78], [930, 744, 980, 98, 46, 88], [980, 750, 978, 94, 42, 86], [1016, 758, 972, 78, 36, 74], [1038, 768, 966, 52, 28, 52], [1048, 776, 962, 24, 16, 26],
+    [846, 718, 1034, 40, 30, 33], [858, 718, 1036, 66, 40, 50], [884, 718, 1042, 88, 46, 65], [930, 720, 1045, 98, 46, 73], [980, 726, 1044, 94, 42, 71], [1016, 734, 1040, 78, 36, 61], [1038, 744, 1036, 52, 28, 43], [1048, 752, 1034, 24, 16, 22],
   ];
   const along = shell[0].slice(1).map((_, c) => monotone(shell.map((r) => [r[0], r[c + 1]])));
   const stations = [846, 850, 854, 860, 868, 878, 892, 910, 930, 952, 974, 994, 1010, 1022, 1032, 1040, 1045, 1048];
@@ -169,18 +169,18 @@ export function doors(model, ctx) {
   const full = wrap(0, stations.length, 0);
   m.add('spegel_hus', 'Sidospegel, hus', {
     plastic: [
-      loft(full.map((s) => s.map(([x, y, z]) => [x > 744 ? x : lerp(744, x, 0.93), lerp(975, y, 0.955), z]))),
-      loft([[806, 668, 936, 46, 60, 16], [822, 700, 940, 46, 50, 17], [846, 736, 946, 44, 40, 20], [872, 746, 952, 40, 34, 22]].map((s) => section(...s))),
-      house.cut((x, y) => Math.max(polygon([[568, 930], [700, 930], [668, 1016], [640, 1022]], 8)(x, y), L.frontDoor(x, y) + 14), { inset: -2, edge: 12 }),
+      loft(full.map((s) => s.map(([x, y, z]) => [x > 720 ? x : lerp(720, x, 0.93), lerp(1041, y, 0.955), z]))),
+      loft([[792, 660, 970, 46, 60, 15], [816, 684, 976, 46, 50, 16], [846, 712, 990, 44, 40, 19], [874, 722, 1004, 40, 34, 22]].map((s) => section(...s))),
+      house.cut((x, y) => Math.max(polygon([[548, 930], [640, 930], [640, 960], [670, 1012], [652, 1030], [600, 1000]], 6)(x, y), L.frontDoor(x, y) + 12), { inset: -2, edge: 12 }),
     ],
   }, { ex: [0, 0, 0], page: 99 });
   m.add('spegel_kapa', 'Sidospegel, kåpa', { paint: loft(wrap(0, stations.length, 2.5).map((s) => s.slice(9, 27)), { closed: false, crease: 60 }) }, { ex: [-150, 60, 60], info: 'Lackerad kåpa som kan bytas separat.' });
   const pane = (k) => {
-    const list = [[862, 50], [884, 66], [930, 76], [980, 74], [1012, 62], [1030, 44]];
-    return [...list.map(([z, h]) => [z, 978 + h * k]), ...list.map(([z, h]) => [z, 976 - h * k]).reverse()];
+    const list = [[862, 42], [884, 55], [930, 63], [980, 61], [1012, 51], [1030, 36]];
+    return [...list.map(([z, h]) => [z, 1044 + h * k]), ...list.map(([z, h]) => [z, 1042 - h * k]).reverse()];
   };
-  m.add('spegel_glas', 'Sidospegel, spegelglas', { mirror: mv(rot(extrude(pane(0.98), 3, { axis: 'x', r: 10, bevel: 0.6 }), 0, 0, 0), 790, 0, 0), plastic: mv(extrude(pane(0.9), 6, { axis: 'x', r: 10 }), 785, 0, 0) }, { ex: [240, 0, 0], page: 99, info: 'Eluppvärmt glas som ställs in från förardörren.' });
-  m.add('spegel_motor', 'Sidospegel, motor', { grey: [mv(cyl(38, 30, 'x'), 756, 976, 944), mv(box(34, 60, 74, 6), 738, 976, 944)] }, { ex: [130, -10, 0], system: 'el', page: 99 });
+  m.add('spegel_glas', 'Sidospegel, spegelglas', { mirror: mv(rot(extrude(pane(0.98), 3, { axis: 'x', r: 10, bevel: 0.6 }), 0, 0, 0), 766, 0, 0), plastic: mv(extrude(pane(0.9), 6, { axis: 'x', r: 10 }), 761, 0, 0) }, { ex: [240, 0, 0], page: 99, info: 'Eluppvärmt glas som ställs in från förardörren.' });
+  m.add('spegel_motor', 'Sidospegel, motor', { grey: [mv(cyl(36, 30, 'x'), 732, 1042, 944), mv(box(34, 56, 74, 6), 714, 1042, 944)] }, { ex: [130, -10, 0], system: 'el', page: 99 });
   m.add('spegel_blinkers', 'Sidospegel, blinkers', { amber: loft(wrap(7, 16, 3).map((s) => s.slice(26, 29)), { closed: false, crease: 60 }) }, { ex: [-190, -110, 80], system: 'belysning', page: 368 });
 
 }

@@ -3,7 +3,7 @@
 export function wheels(model, ctx) {
   const { apart } = ctx;
   const { kit } = ctx;
-  const { merge, mv, rot, box, cyl, ring, lathe, extrude, loft, around, bolts, pipe, geometry, lettering } = kit;
+  const { merge, mv, rot, box, cyl, ring, lathe, extrude, disc, loft, around, bolts, pipe, geometry, lettering } = kit;
   const FRONT = { x: 0, y: 321, z: 794, name: 'fram', id: 'fram' };
   const REAR = { x: 2776, y: 321, z: 792, name: 'bak', id: 'bak' };
   ctx.axles = { FRONT, REAR };
@@ -52,28 +52,41 @@ export function wheels(model, ctx) {
   }
   const tyre = merge(carcass, blocks(), text);
 
-  // ---- alloy wheel 7 x 16 with five spokes, mounting face 50 mm outside the middle
+  // ---- alloy wheel 7 x 16, mounting face 50 mm outside the middle
   const barrel = lathe([
     [203, -96], [214, -99], [216, -93], [206, -86], [203, -72], [193, -58], [178, -30], [178, 30], [186, 52], [202, 66], [205, 84], [214, 92], [216, 99], [209, 99], [199, 90], [193, 70], [176, 44], [170, 30], [170, -30], [184, -62], [195, -76], [203, -96],
   ], { axis: 'z', seg: 72, crease: 40 });
-  const hub = lathe([[33, 50], [76, 50], [78, 62], [66, 76], [40, 82], [33, 82], [33, 50]], { axis: 'z', seg: 48 });
-  const spokeAt = (r, w, z0, z1, dip) => [[r, -w, z0], [r, w, z0], [r, w * 0.96, z1 - 5], [r, w * 0.82, z1], [r, w * 0.3, z1 - dip], [r, -w * 0.3, z1 - dip], [r, -w * 0.82, z1], [r, -w * 0.96, z1 - 5]];
-  const spoke = loft([spokeAt(52, 27, 50, 80, 3), spokeAt(84, 28, 50, 84, 6), spokeAt(126, 30, 56, 88, 8), spokeAt(168, 36, 62, 90, 8), spokeAt(196, 45, 70, 90, 5)], { crease: 26 });
-  const rim = merge(barrel, hub, around(spoke, 5, 'z', 90));
+  // Ten spokes in pairs, one on either side of each bolt. A pair points along +y here:
+  // [distance from the hub, middle of the spoke, its width, height of the face]. The ends follow the rim.
+  const SPOKE = [[50, 35, 23, 77], [74, 36, 25, 79.5], [92, 37, 27, 80], [126, 39.5, 31.5, 83], [164, 42, 37, 88], [198, 44, 42, 94.5], [213, 45, 44, 98.5]];
+  const spoke = (side) => loft(SPOKE.map(([r, x, w, z]) => {
+    const [a, b] = [x - w / 2, x + w / 2];
+    return [[a, z - 34], [a, z - 3], [a + 3, z], [b - 10, z - 0.5], [b - 2, z - 6], [b + 1.5, z - 32]].map(([u, h]) => [u * side, Math.sqrt(r * r - u * u), h]);
+  }), { crease: 24 });
   const pcd = 54;
-  const holes = Array.from({ length: 5 }, (_, i) => [pcd * Math.cos(((90 + 36 + i * 72) * Math.PI) / 180), pcd * Math.sin(((90 + 36 + i * 72) * Math.PI) / 180)]);
-  const nuts = bolts(holes.map(([x, y]) => [x, y, 78]), 15, 46, '+z');
-  const cap = [mv(cyl(33, 10, 'z', { seg: 36 }), 0, 0, 82), mv(ring(24, 20, 2, 'z'), 0, 0, 87.5)];
-  const valve = rot(mv(rot(merge(cyl(4, 34, 'y'), mv(cyl(5.5, 10, 'y'), 0, 18, 0)), 62, 0, 0), 0, 184, 84), 0, 0, 22);
+  const holes = Array.from({ length: 5 }, (_, i) => [pcd * Math.cos(((126 + i * 72) * Math.PI) / 180), pcd * Math.sin(((126 + i * 72) * Math.PI) / 180)]);
+  const hub = [
+    mv(extrude(disc(0, 0, 74, 60), 28, { bevel: 1, holes: [disc(0, 0, 32, 40), ...holes.map(([x, y]) => disc(x, y, 16, 28))] }), 0, 0, 66),
+    // The bottom of each pocket, which the bolt head presses against.
+    holes.map(([x, y]) => mv(ring(17, 7.5, 8, 'z', { seg: 24 }), x, y, 56)),
+  ];
+  const rim = merge(barrel, hub, around(merge(spoke(1), spoke(-1)), 5, 'z', 36));
+  const nuts = bolts(holes.map(([x, y]) => [x, y, 60]), 15, 46, '+z');
+  const cap = {
+    satin: [mv(lathe([[0, 82], [24, 82], [31, 79], [32.5, 74], [32.5, 60]], { axis: 'z', seg: 40 }), 0, 0, 0)],
+    chrome: [mv(ring(18, 13.5, 2.4, 'z', { seg: 36 }), 0, 0, 82.6), mv(rot(box(3, 9, 2, 0.4), 0, 0, -45), 14.5, 14.5, 82.6)],
+    blue: mv(box(38, 9, 2.6, 0.8), 0, 0, 83.4),
+  };
+  const valve = rot(mv(rot(merge(cyl(4, 34, 'y'), mv(cyl(5.5, 10, 'y'), 0, 18, 0)), 62, 0, 0), 0, 186, 84), 0, 0, 0);
 
   for (const ax of [FRONT, REAR]) {
     const at = (g) => mv(g, ax.x, ax.y, ax.z);
     const w = model.sides('hjul', ax === FRONT ? apart.frontWheels : apart.rearWheels);
     const n = ax.name;
     w.add(`dack_${ax.id}`, `Däck ${n}`, { rubber: at(tyre.clone()) }, { ex: [0, 0, 0], page: 426, info: '205/60 R16 96H. Rekommenderat tryck är 230 kPa upp till 160 km/h, eller 260 kPa för lägre förbrukning (ECO).' });
-    w.add(`falg_${ax.id}`, `Fälg ${n}`, { alloy: at(rim.clone()) }, { ex: [0, 0, 460], page: 422, info: '7Jx16 med inpressning 50 mm. Fem bultar på delningscirkeln 108 mm.' });
+    w.add(`falg_${ax.id}`, `Fälg ${n}`, { alloy: at(rim.clone()) }, { ex: [0, 0, 460], page: 422, info: '7Jx16 med inpressning 50 mm. Tio ekrar i fem par, ett par runt varje bult. Fem bultar på delningscirkeln 108 mm.' });
     w.add(`hjulbultar_${ax.id}`, `Hjulbultar ${n}`, { steel: at(nuts.clone()) }, { ex: [0, 0, 760], page: 322, info: 'Fem bultar M14x1,5 per hjul. Dras korsvis med 140 Nm.' });
-    w.add(`navkapsel_${ax.id}`, `Navkapsel ${n}`, { satin: at(cap[0].clone()), blue: at(cap[1].clone()) }, { ex: [0, 0, 900] });
+    w.add(`navkapsel_${ax.id}`, `Navkapsel ${n}`, Object.fromEntries(Object.entries(cap).map(([m, g]) => [m, at(merge(g).clone())])), { ex: [0, 0, 900] });
     w.add(`ventil_${ax.id}`, `Däckventil ${n}`, { rubber: at(valve.clone()) }, { ex: [0, 0, 620], page: 329 });
   }
 

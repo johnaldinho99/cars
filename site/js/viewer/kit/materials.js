@@ -45,6 +45,7 @@ const LIBRARY = {
   airbag: ['#dcdacf', 0, 0.95, {}],
   // glass and lamps
   glass: ['#8fa6a2', 0, 0.04, { transparent: true, opacity: 0.24, envMapIntensity: 0.75, depthWrite: false }],
+  frit: ['#0c0d0e', 0, 0.5, { envMapIntensity: 0.1 }], // the black edge of a window
   lens: ['#e8eef0', 0, 0.05, { transparent: true, opacity: 0.12, envMapIntensity: 0.7, depthWrite: false }],
   red_lens: ['#9d0b12', 0, 0.12, { transparent: true, opacity: 0.9, clearcoat: 1 }],
   amber: ['#e08a1c', 0, 0.2, { transparent: true, opacity: 0.92 }],
