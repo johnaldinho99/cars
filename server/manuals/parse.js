@@ -2,11 +2,13 @@
 // where they start, so search and chat can point to the right page.
 import { getDocumentProxy } from 'unpdf';
 
-export const PARSER_VERSION = 1; // raise when the result changes, so that saved indexes are rebuilt
+export const PARSER_VERSION = 2; // raise when the result changes, so that saved indexes are rebuilt
 
 const SKIP = /^(innehållsförteckning|alfabetiskt register|index)$/i;
 const MARKERS = new Set(['||', '}}']); // "continued" arrows
-const clean = (s) => s.replace(/[\u200b\u00ad]/g, '').replace(/\s+/g, ' ').trim();
+const SPACED = /^([\p{Lu},-] ){4,}\p{Lu}$/u; // the name of a chapter on its first page: "K L I M A T"
+// Some of the fonts in Volvo's books say that Ö is a Greek kappa.
+export const clean = (s) => s.replace(/(?<!\p{Script=Greek})\u039a(?!\p{Script=Greek})/gu, 'Ö').replace(/[\u200b\u00ad]/g, '').replace(/\s+/g, ' ').trim();
 // Titles are compared without spaces, signs and footnote numbers.
 const key = (s) => clean(s).replace(/(?<=[\p{L})*])\d{1,2}(?=\s|–|$)/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 /** Some bookmarks have the text of a footnote glued to the title: "BilmodemEndast bilar med ... ." */
@@ -54,7 +56,7 @@ async function readLines(page) {
   }
   end();
   // Leaves out chapter names, page numbers and thumb tabs in the margins.
-  const body = lines.filter((l) => l.text && !MARKERS.has(l.text) && l.y < height * 0.93 && l.y > height * 0.045 && l.x < width * 0.955 && l.x > width * 0.03);
+  const body = lines.filter((l) => l.text && !MARKERS.has(l.text) && !SPACED.test(l.text) && l.y < height * 0.93 && l.y > height * 0.045 && l.x < width * 0.955 && l.x > width * 0.03);
   // Contents and index pages are mostly dotted lines.
   return body.filter((l) => /\.{5}/.test(l.text)).length > body.length * 0.3 ? null : body;
 }

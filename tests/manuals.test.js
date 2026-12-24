@@ -4,7 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { ROOT, listCarIds, loadCar } from '../server/cars.js';
 import { getLibrary, pageAt } from '../server/manuals/library.js';
-import { cleanTitle, joinLines, toParagraphs, withoutRelated } from '../server/manuals/parse.js';
+import { clean, cleanTitle, joinLines, toParagraphs, withoutRelated } from '../server/manuals/parse.js';
 import { createSearch, snippet, stem } from '../server/manuals/search.js';
 
 test('words divided at the end of a line are healed', () => {
@@ -12,6 +12,11 @@ test('words divided at the end of a line are healed', () => {
   assert.equal(joinLines('Hel- och', 'halvljus'), 'Hel- och halvljus');
   assert.equal(joinLines('Fram-', 'och bakdörr'), 'Fram- och bakdörr');
   assert.equal(joinLines('Volvo V60-', 'Modell'), 'Volvo V60- Modell');
+});
+
+test('an Ö that the font calls a Greek letter is healed, real Greek is left alone', () => {
+  assert.equal(clean('\u039appna luckan om lampan är R\u039aD'), 'Öppna luckan om lampan är RÖD');
+  assert.equal(clean('\u039a\u0391\u0399'), '\u039a\u0391\u0399');
 });
 
 test('footnotes glued to a bookmark title are removed', () => {
