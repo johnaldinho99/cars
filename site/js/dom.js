@@ -36,6 +36,8 @@ const ICONS = {
   chat: 'M4 5h16v11.5H9.5L4 20.5z',
   send: 'M5 12h13.5M12.5 6l6 6-6 6',
   list: 'M4 6.5h16M4 12h16M4 17.5h16',
+  plus: 'M12 5v14M5 12h14',
+  minus: 'M5 12h14',
 };
 
 export const icon = (name) =>

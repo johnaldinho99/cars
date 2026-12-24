@@ -186,6 +186,21 @@ export class Viewer {
     this.#fly(position, target, animate ? 650 : 0);
   }
 
+  /**
+   * Goes this many times closer, or further away when it is less than one. The picked part, or
+   * else the middle, stays where it is in the picture.
+   */
+  zoom(times) {
+    const { position, target } = this.flight ? this.goal : { position: this.camera.position, target: this.controls.target };
+    const still = this.#inPicture(this.picked) ? this.#spot(this.picked) : target.clone();
+    const { minDistance, maxDistance } = this.controls;
+    const [near, far] = [Math.min(position.distanceTo(still), position.distanceTo(target)), position.distanceTo(target)];
+    const k = THREE.MathUtils.clamp(1 / times, Math.min(1, minDistance / near), Math.max(1, maxDistance / far));
+    const move = (p) => p.clone().sub(still).multiplyScalar(k).add(still);
+    this.follow = this.chasing = false;
+    this.#fly(move(position), move(target), 260);
+  }
+
   #direction() {
     return this.camera.position.clone().sub(this.controls.target).normalize();
   }
@@ -230,9 +245,19 @@ export class Viewer {
 
   /** Where a part is on the canvas, in CSS pixels, or null if it is behind the camera. */
   locate(part) {
-    if (!this.anchors.has(part)) this.anchors.set(part, this.#anchor(part));
-    const p = this.anchors.get(part).clone().add(part.object.position).applyMatrix4(this.model.root.matrixWorld).project(this.camera);
+    const p = this.#spot(part).project(this.camera);
     return p.z < 1 ? [((p.x + 1) / 2) * this.canvas.clientWidth, ((1 - p.y) / 2) * this.canvas.clientHeight] : null;
+  }
+
+  #inPicture(part) {
+    const [x, y] = (part && this.shown(part) && this.locate(part)) || [-1, -1];
+    return x >= 0 && y >= 0 && x <= this.canvas.clientWidth && y <= this.canvas.clientHeight;
+  }
+
+  /** The point in the room that the number of a part points to. */
+  #spot(part) {
+    if (!this.anchors.has(part)) this.anchors.set(part, this.#anchor(part));
+    return this.anchors.get(part).clone().add(part.object.position).applyMatrix4(this.model.root.matrixWorld);
   }
 
   /** The point on the surface that is nearest to the middle of the part. */
@@ -255,6 +280,7 @@ export class Viewer {
     const p0 = this.camera.position.clone();
     const t0 = this.controls.target.clone();
     const start = performance.now();
+    this.goal = { position, target };
     this.flight = (now) => {
       const k = ms ? Math.min(1, (now - start) / ms) : 1;
       const e = 1 - (1 - k) ** 3;

@@ -7,6 +7,7 @@ const MODES = { color: 'Bilens färg', lines: 'Streckade linjer', xray: 'Röntge
 const ANGLES = { start: 'Snett', front: 'Fram', back: 'Bak', left: 'Vänster', right: 'Höger', top: 'Ovan', below: 'Under' };
 const STEPS = 1000;
 const PLAY_TIME = 5200;
+const ZOOM = 1.4; // how much closer one press on + goes
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 /**
@@ -24,7 +25,12 @@ export function createExploded(on) {
   const ring = h('span', { class: 'ring' });
   const callout = h('div', { class: 'callout', hidden: true, 'aria-hidden': 'true' }, svg('svg', { class: 'callout-line' }, lead, svg('circle', { r: 3 })), ring);
   const card = h('article', { class: 'part-card', hidden: true, 'aria-live': 'polite' });
-  const stage = h('div', { class: 'stage' }, canvas, callout, tag, hint, loading, card);
+  const zoom = h('div', { class: 'zoom', role: 'group', 'aria-label': 'Zooma' },
+    [['plus', 'Zooma in', ZOOM], ['minus', 'Zooma ut', 1 / ZOOM]].map(([sign, name, times]) => h('button', { type: 'button', title: name, 'aria-label': name, onclick: () => {
+      hint.hidden = true;
+      viewer?.zoom(times);
+    } }, icon(sign))));
+  const stage = h('div', { class: 'stage' }, canvas, callout, tag, hint, zoom, loading, card);
 
   const modes = h('fieldset', { class: 'segmented' }, h('legend', { class: 'sr' }, 'Utseende'),
     Object.entries(MODES).map(([key, name]) => h('label', null, h('input', { type: 'radio', name: 'mode', value: key, checked: key === 'color', onchange: () => setMode(key) }), h('span', null, name))));

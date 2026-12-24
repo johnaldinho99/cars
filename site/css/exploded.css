@@ -5,7 +5,7 @@
   grid-template: 'parts tools' auto 'parts stage' minmax(0, 1fr) 'parts pull' auto / 296px minmax(0, 1fr);
 }
 .exploded.is-empty { grid-template: 'stage' minmax(0, 1fr) / minmax(0, 1fr); }
-.exploded.is-empty > :not(.stage) { display: none; }
+.exploded.is-empty > :not(.stage), .exploded.is-empty .zoom { display: none; }
 
 /* List of parts */
 .parts { grid-area: parts; display: flex; flex-direction: column; min-height: 0; background: var(--sheet); border-right: 1px solid var(--rule-2); }
@@ -64,6 +64,11 @@ progress { width: 260px; height: 4px; appearance: none; border: 0; background: v
 progress::-webkit-progress-bar { background: var(--rule); }
 progress::-webkit-progress-value { background: var(--accent); transition: width 0.2s; }
 progress::-moz-progress-bar { background: var(--accent); }
+.zoom { position: absolute; right: 16px; bottom: 16px; display: grid; background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 4px; overflow: hidden; }
+.zoom button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; background: none; }
+.zoom button + button { border-top: 1px solid var(--rule); }
+@media (hover: hover) { .zoom button:hover { background: var(--paper); } }
+.zoom button:focus-visible { outline-offset: -4px; }
 .stage-hint { position: absolute; left: 16px; bottom: 12px; max-width: 46ch; color: var(--ink-2); font-size: 14px; pointer-events: none; }
 
 .callout { position: absolute; left: 0; top: 0; pointer-events: none; }
@@ -74,7 +79,8 @@ progress::-moz-progress-bar { background: var(--accent); }
 .hover-tag { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: 4px 10px 4px 5px; background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 16px; font-weight: 500; font-size: 14px; white-space: nowrap; pointer-events: none; }
 .hover-tag .ring { min-width: 22px; height: 22px; font-size: 12px; }
 
-.part-card { position: absolute; top: 16px; right: 16px; width: 312px; max-height: calc(100% - 32px); overflow-y: auto; display: grid; gap: 10px; padding: 14px 16px 16px; background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 4px; }
+/* Ends above the zoom buttons, unless the window is so low that it would be too small to read */
+.part-card { position: absolute; top: 16px; right: 16px; width: 312px; max-height: max(100% - 130px, min(100% - 32px, 240px)); overflow-y: auto; display: grid; gap: 10px; padding: 14px 16px 16px; background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 4px; }
 .part-card header { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; }
 .part-card header .icon-button { margin: -5px -8px 0 0; }
 .part-card h2 { font-size: 21px; padding-top: 1px; overflow-wrap: anywhere; }
@@ -110,6 +116,8 @@ progress::-moz-progress-bar { background: var(--accent); }
   .angles { width: 100%; margin: 0; justify-content: space-between; }
   .angles button { padding: 6px 5px; font-size: 14px; }
   .stage-hint { display: none; }
+  .zoom { top: 8px; right: 8px; bottom: auto; }
+  .zoom button { width: 44px; height: 44px; }
   .part-card { top: auto; bottom: 8px; right: 8px; left: 8px; width: auto; max-height: 52%; }
   .pull { padding: 8px 12px; gap: 10px; }
   .play { min-width: 0; padding: 0 10px; margin: 0; }
