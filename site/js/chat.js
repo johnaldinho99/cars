@@ -77,7 +77,7 @@ export function createChat(panel, on) {
   }
 
   function answerOf(turn) {
-    const { pieces, status, hits, parts, error } = turn;
+    const { pieces, status, hits, parts = new Map(), error } = turn;
     // The same page after several sentences in a row is only shown after the last one.
     const last = (i) => {
       const next = pieces.slice(i + 1).findIndex((p) => p.places);
@@ -90,7 +90,7 @@ export function createChat(panel, on) {
       if (piece.text) text += piece.text;
       else if (last(i)) text = text.replace(/\s*$/, (space) => markAt(i) + space);
     });
-    const part = (id, words) => (parts?.has(id) ? partLink(car, parts.get(id), words) : null);
+    const part = (id, words) => (parts.has(id) ? partLink(car, parts.get(id), words) : null);
     return [
       ...markdown(withoutHalfLink(text), { page, part, mark: (i) => sources(pieces[i].places) }),
       hits && h('p', null, hits.length || parts.size ? 'Chatten har ingen API-nyckel än, men det här hittar sökningen:' : 'Chatten har ingen API-nyckel än, och sökningen gav inget.'),
