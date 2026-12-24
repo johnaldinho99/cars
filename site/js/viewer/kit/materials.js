@@ -64,7 +64,10 @@ export const MATERIAL_NAMES = Object.keys(LIBRARY);
 export function createMaterials({ paint } = {}) {
   const out = {};
   for (const [name, [color, metalness, roughness, extra]] of Object.entries(LIBRARY)) {
-    const own = paint && (name === 'paint' || name === 'shell') ? paint : color;
+    let own = color;
+    if (paint && name === 'paint') own = paint;
+    // Inside, the paint is thin and dull over the primer.
+    if (paint && name === 'shell') own = new THREE.Color(paint).lerp(new THREE.Color(LIBRARY.primer[0]), 0.3);
     // Three.js would otherwise draw see-through surfaces twice, which is slow and makes no visible difference here.
     out[name] = new THREE.MeshPhysicalMaterial({ color: own, metalness, roughness, side: THREE.DoubleSide, forceSinglePass: true, ...extra });
     out[name].name = name;
