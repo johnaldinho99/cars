@@ -69,4 +69,5 @@ export const APART = {
   brakePipes: [0, -620, 0],
   fuel: [120, -1250, 0],
   exhaust: [0, -1500, 0],
+  towbar: [1350, -820, 0],
 };

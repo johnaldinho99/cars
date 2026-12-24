@@ -15,6 +15,7 @@ export const SYSTEMS = {
   chassi: 'Fjädring och styrning',
   bromsar: 'Bromsar',
   hjul: 'Hjul',
+  dragkrok: 'Dragkrok',
   el: 'El',
   takracke: 'Takräcke',
   takbox: 'Takbox',
