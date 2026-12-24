@@ -34,7 +34,8 @@ export class CarModel {
       chain,
       /**
        * @param {object} body geometry per material: { steel: g, rubber: [g, g] }
-       * @param {object} opts ex, info, page, book, system
+       * @param {object} opts ex, info, page, book, system, and cover for a part that hides
+       *   others and should turn to mist in the x-ray mode
        */
       add(id, name, body, opts = {}) {
         return model.#add(g, id, name, body, opts);
@@ -67,7 +68,7 @@ export class CarModel {
     return both;
   }
 
-  #add(group, id, name, body, { ex = [0, 0, 0], info = '', page = null, book = null, system = null } = {}) {
+  #add(group, id, name, body, { ex = [0, 0, 0], info = '', page = null, book = null, system = null, cover = false } = {}) {
     if (this.byId.has(id)) throw new Error(`Duplicate part id: ${id}`);
     const object = new THREE.Group();
     object.name = id;
@@ -83,7 +84,7 @@ export class CarModel {
     if (!object.children.length) throw new Error(`Empty part: ${id}`);
     // A generator belongs to the engine as well as to the electrics.
     const systems = [...new Set([system, group.system].filter(Boolean))];
-    const part = { id, name, systems, info, page, book, chain: [...group.chain, ex], object, triangles, number: this.parts.length + 1 };
+    const part = { id, name, systems, info, page, book, cover, chain: [...group.chain, ex], object, triangles, number: this.parts.length + 1 };
     object.userData.part = part;
     this.parts.push(part);
     this.byId.set(id, part);

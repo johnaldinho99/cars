@@ -13,6 +13,15 @@ class Element {
   append(...children) {
     this.children.push(...children);
   }
+  replaceChildren(...children) {
+    this.children = children;
+  }
+  addEventListener(name, fn) {
+    this[`on${name}`] = fn;
+  }
+  get childElementCount() {
+    return this.children.length;
+  }
   toString() {
     return `<${this.tag}${this.attributes.join('')}>${this.children.map((c) => (c instanceof Element ? c : escape(c))).join('')}</${this.tag}>`;
   }
@@ -24,6 +33,8 @@ const { number, unbroken } = await import('../site/js/dom.js');
 const { pageLink, parse, to } = await import('../site/js/links.js');
 const { inline, markAt, markdown } = await import('../site/js/markdown.js');
 const { estimate, perYear } = await import('../site/js/odometer.js');
+const { createParts } = await import('../site/js/parts.js');
+const { toggle } = await import('../site/js/viewer/systems.js');
 const html = (source, on) => markdown(source, on).join('');
 
 test('markdown becomes headings, paragraphs, lists and tables', () => {
@@ -68,4 +79,36 @@ test('the odometer is estimated from the last two readings', () => {
   assert.ok(Math.abs(perYear(readings) - 2000) < 20);
   assert.equal(estimate(readings, Date.parse('2025-01-25')), null);
   assert.equal(perYear(readings.slice(0, 1)), null);
+});
+
+test('the roof box needs its rack', () => {
+  const set = (...keys) => new Set(keys);
+  assert.deepEqual(toggle(set('takracke', 'takbox'), 'takbox'), set());
+  assert.deepEqual(toggle(set('takracke', 'takbox'), 'takracke'), set('takbox'));
+  assert.deepEqual(toggle(set(), 'takracke'), set('takracke', 'takbox'));
+  assert.deepEqual(toggle(set('motor'), 'takbox'), set('motor', 'takbox'));
+  assert.deepEqual(toggle(set('motor'), 'motor'), set());
+});
+
+test('the list of parts starts without the extras and counts what is on the car', () => {
+  const part = (number, ...systems) => ({ number, name: `Del ${number}`, info: '', systems });
+  const [door, plug, bar, lid] = [part(1, 'kaross'), part(2, 'el', 'dragkrok'), part(3, 'takracke'), part(4, 'takbox')];
+  let told = null;
+  const parts = createParts({ hide: (systems) => (told = [...systems].sort()) });
+  const [total, , showAll] = parts.element.children[0].children;
+  parts.show({ parts: [door, plug, bar, lid] });
+  assert.deepEqual([...parts.hidden], ['takracke', 'takbox']);
+  assert.equal(total.textContent, '2 delar');
+  assert.equal(showAll.hidden, true);
+  // Looking up a part of the box puts both the box and the rack on the car.
+  parts.reveal(lid);
+  assert.deepEqual(told, []);
+  assert.equal(total.textContent, '4 delar');
+  // Everything back means the systems of the car, whatever is on its roof.
+  parts.toggle('takbox');
+  parts.toggle('kaross');
+  assert.equal(showAll.hidden, false);
+  showAll.onclick();
+  assert.deepEqual(told, ['takbox']);
+  assert.equal(total.textContent, '3 delar');
 });

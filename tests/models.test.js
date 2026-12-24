@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { pathToFileURL } from 'node:url';
 import * as kit from '../site/js/viewer/kit/index.js';
-import { SYSTEMS } from '../site/js/viewer/systems.js';
+import { EXTRAS, SYSTEMS } from '../site/js/viewer/systems.js';
 import { ROOT, listCarIds, loadCar } from '../server/cars.js';
 
 for (const id of await listCarIds()) {
@@ -30,6 +30,8 @@ for (const id of await listCarIds()) {
       for (const part of model.parts) {
         assert.ok(part.systems.length, part.id);
         for (const system of part.systems) assert.ok(system in SYSTEMS, `${part.id}: ${system}`);
+        // Otherwise it would stay behind when the extra is taken off the car.
+        if (part.systems.some((s) => s in EXTRAS)) assert.equal(part.systems.length, 1, part.id);
       }
     });
 

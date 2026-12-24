@@ -1,7 +1,7 @@
 // The exploded view: the 3D car with its slider, filters, angles and the card about a part.
 import { fill, h, icon, svg } from './dom.js';
 import { createParts } from './parts.js';
-import { SYSTEMS } from './viewer/systems.js';
+import { EXTRAS, SYSTEMS } from './viewer/systems.js';
 
 const MODES = { color: 'Bilens färg', lines: 'Streckade linjer', xray: 'Röntgen' };
 const ANGLES = { start: 'Snett', front: 'Fram', back: 'Bak', left: 'Vänster', right: 'Höger', top: 'Ovan', below: 'Under' };
@@ -28,6 +28,8 @@ export function createExploded(on) {
 
   const modes = h('fieldset', { class: 'segmented' }, h('legend', { class: 'sr' }, 'Utseende'),
     Object.entries(MODES).map(([key, name]) => h('label', null, h('input', { type: 'radio', name: 'mode', value: key, checked: key === 'color', onchange: () => setMode(key) }), h('span', null, name))));
+  const extras = new Map(Object.keys(EXTRAS).map((key) => [key, h('input', { type: 'checkbox', onchange: () => parts.toggle(key) })]));
+  const extraBoxes = h('fieldset', { class: 'extras' }, h('legend', { class: 'sr' }, 'Tillbehör'), [...extras].map(([key, box]) => h('label', null, box, SYSTEMS[key])));
   const angles = h('div', { class: 'angles', role: 'group', 'aria-label': 'Vy' },
     Object.entries(ANGLES).map(([key, name]) => h('button', { type: 'button', onclick: () => viewer?.view(key) }, name)),
     h('button', { type: 'button', title: 'Zooma så att allt syns', onclick: () => viewer?.view('here') }, 'Passa in'));
@@ -42,11 +44,14 @@ export function createExploded(on) {
   const parts = createParts({
     pick: (part) => choose(part, { fromList: true }),
     hover: (part) => viewer?.hover(part),
-    hide: (systems) => viewer?.setHidden(systems),
+    hide: (systems) => {
+      viewer?.setHidden(systems);
+      tickExtras();
+    },
   });
   const listButton = h('button', { type: 'button', class: 'button list-button', 'aria-expanded': 'false', onclick: () => toggleList() }, icon('list'), 'Delar');
 
-  const element = h('section', { class: 'exploded', 'data-mode': 'color' }, parts.element, h('div', { class: 'tools' }, listButton, modes, angles), stage, bar);
+  const element = h('section', { class: 'exploded', 'data-mode': 'color' }, parts.element, h('div', { class: 'tools' }, listButton, modes, extraBoxes, angles), stage, bar);
 
   let viewer = null;
   let kit = null;
@@ -59,6 +64,15 @@ export function createExploded(on) {
   function setMode(mode) {
     element.dataset.mode = mode;
     viewer?.setMode(mode);
+  }
+
+  /** The boxes above the car say the same as the eyes in the list, for the extras this car has. */
+  function tickExtras() {
+    for (const [key, box] of extras) {
+      box.checked = !parts.hidden.has(key);
+      box.parentElement.hidden = !model.parts.some((p) => p.systems.includes(key));
+    }
+    extraBoxes.hidden = [...extras.values()].every((box) => box.parentElement.hidden);
   }
 
   function toggleList(open = !element.classList.contains('shows-list')) {
@@ -208,7 +222,8 @@ export function createExploded(on) {
       return say(err.message.includes('WebGL') ? 'Webbläsaren kan inte visa 3D. Slå på maskinvaruacceleration eller prova en annan webbläsare.' : 'Det gick inte att bygga 3D-modellen. Ladda om sidan och försök igen.');
     }
     parts.show(model);
-    viewer.setModel(model, { paint: car.paint?.hex });
+    tickExtras();
+    viewer.setModel(model, { paint: car.paint?.hex, hidden: parts.hidden });
     viewer.setMode(element.dataset.mode);
     say(null);
     // The car arrives in pieces and is put together, which shows what the page does.

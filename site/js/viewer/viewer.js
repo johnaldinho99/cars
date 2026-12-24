@@ -53,10 +53,11 @@ export class Viewer {
     this.resize();
   }
 
-  /** Shows a car built with the kit. */
-  setModel(model, { paint } = {}) {
+  /** Shows a car built with the kit, without the systems in hidden. */
+  setModel(model, { paint, hidden = [] } = {}) {
     this.clear();
     this.model = model;
+    this.hidden = new Set(hidden);
     this.materials = createMaterials({ paint });
     this.ghost = new THREE.MeshPhysicalMaterial({ color: '#8fa3b0', transparent: true, opacity: 0.09, depthWrite: false, roughness: 0.4, side: THREE.DoubleSide, forceSinglePass: true });
     this.boxes = new Map(); // where each part is when the car is assembled
@@ -82,6 +83,7 @@ export class Viewer {
     this.shadow = floorShadow(s.x, s.z * 0.9);
     this.shadow.position.set(c.x, 0.002, c.z);
     this.scene.add(this.shadow);
+    this.#dress();
     this.explode(0);
     this.view('start', false);
   }
@@ -125,6 +127,7 @@ export class Viewer {
 
   setHidden(systems) {
     this.hidden = new Set(systems);
+    this.chasing = this.follow;
     this.#dress();
   }
 
@@ -153,7 +156,7 @@ export class Viewer {
     if (!this.model) return;
     for (const part of this.model.parts) {
       part.object.visible = this.shown(part);
-      const body = part.systems.some((s) => SHELL.has(s));
+      const body = part.cover || part.systems.some((s) => SHELL.has(s));
       for (const mesh of part.object.children) mesh.material = this.mode === 'xray' && body && part !== this.picked ? this.ghost : this.materials[mesh.userData.material];
     }
     this.shadow.visible = this.mode !== 'lines' && !this.only && !this.hidden.has('kaross') && !this.hidden.has('hjul');
