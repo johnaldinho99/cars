@@ -1,0 +1,33 @@
+// Volvo V60 (2015) built part by part. Shapes are modelled from the measurements
+// in the owner's manual; hidden parts are simplified from how the car is built.
+import { APART } from './layout.js';
+import { createSkins } from './skins.js';
+import { createLines } from './lines.js';
+import { exterior } from './exterior.js';
+import { doors } from './doors.js';
+import { lights } from './lights.js';
+import { structure } from './structure.js';
+import { wheels } from './wheels.js';
+import { chassis } from './chassis.js';
+import { underbody } from './underbody.js';
+import { engine } from './engine.js';
+import { drivetrain } from './drivetrain.js';
+import { cooling } from './cooling.js';
+import { interior } from './interior.js';
+import { electrics } from './electrics.js';
+import { safety } from './safety.js';
+
+const STEPS = [exterior, doors, lights, structure, wheels, chassis, underbody, engine, drivetrain, cooling, interior, electrics, safety];
+
+/** @param {object} kit the shared 3D kit. @param {(done: number) => Promise} tick called between steps */
+export async function build({ kit, tick = async () => {} }) {
+  const model = new kit.CarModel();
+  const ctx = { kit, apart: APART };
+  ctx.skins = createSkins(kit);
+  ctx.lines = createLines(kit, ctx.skins);
+  for (const [i, step] of STEPS.entries()) {
+    step(model, ctx);
+    await tick((i + 1) / STEPS.length);
+  }
+  return model;
+}
