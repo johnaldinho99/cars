@@ -19,10 +19,14 @@ import { safety } from './safety.js';
 
 const STEPS = [exterior, doors, lights, structure, wheels, chassis, underbody, engine, drivetrain, cooling, interior, electrics, safety];
 
-/** @param {object} kit the shared 3D kit. @param {(done: number) => Promise} tick called between steps */
-export async function build({ kit, tick = async () => {} }) {
+/**
+ * @param {object} kit the shared 3D kit
+ * @param {string} plate what the number plates say
+ * @param {(done: number) => Promise} tick called between steps
+ */
+export async function build({ kit, plate = 'ABC123', tick = async () => {} }) {
   const model = new kit.CarModel();
-  const ctx = { kit, apart: APART };
+  const ctx = { kit, plate, apart: APART };
   ctx.skins = createSkins(kit);
   ctx.lines = createLines(kit, ctx.skins);
   for (const [i, step] of STEPS.entries()) {

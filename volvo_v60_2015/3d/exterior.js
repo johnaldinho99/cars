@@ -115,7 +115,7 @@ export function exterior(model, ctx) {
   const plate = (at) => ({
     white: stick(extrude(rrect(520, 110, 9), 2.4, { bevel: 0.4 }), at, [0, 1, 0], 9),
     blue: stick(mv(extrude(rrect(38, 104, 5), 1, { bevel: 0.2 }), -237, 0, 0), at, [0, 1, 0], 10.8),
-    gloss: stick(mv(lettering('ABC 123', 72, { stroke: 11.5, depth: 1.6 }), 18, 0, 0), at, [0, 1, 0], 11),
+    gloss: stick(mv(lettering(`${ctx.plate.slice(0, 3)} ${ctx.plate.slice(3)}`, 72, { stroke: 11.5, depth: 1.6 }), 18, 0, 0), at, [0, 1, 0], 11),
     mark: stick(mv(lettering('S', 20, { stroke: 3.6, depth: 1 }), -237, -28, 0), at, [0, 1, 0], 11.6),
     plastic: stick(extrude(rrect(530, 120, 10), 9, { bevel: 1.5 }), at, [0, 1, 0], 3),
   });

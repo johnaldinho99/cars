@@ -197,7 +197,7 @@ export function createExploded(on) {
       }
       const { build } = await import(`/cars/${car.id}/3d/model.js`);
       const breathe = () => new Promise((done) => setTimeout(done)); // lets the bar move
-      const next = await build({ kit, tick: (done) => {
+      const next = await build({ kit, plate: car.plate, tick: (done) => {
         say('Bygger bilen, del för del', done);
         return breathe();
       } });

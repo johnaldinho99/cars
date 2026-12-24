@@ -14,8 +14,8 @@ for (const id of await listCarIds()) {
 
   test(`${id}: 3D model`, async (t) => {
     const { build } = await import(pathToFileURL(file));
-    const model = await build({ kit });
     const car = await loadCar(id);
+    const model = await build({ kit, plate: car.plate });
 
     await t.test('has valid geometry and materials', () => {
       for (const part of model.parts) {
