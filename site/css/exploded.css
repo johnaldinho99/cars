@@ -56,6 +56,7 @@
 /* The sheet with the car */
 .stage { grid-area: stage; position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--paper); }
 .exploded[data-mode='lines'] .stage { background: #fff; }
+.picture { position: absolute; inset: 0; }
 .stage-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 .stage-canvas:active { cursor: grabbing; }
 .stage-loading { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; background: var(--paper); text-align: center; }
@@ -81,6 +82,7 @@ progress::-moz-progress-bar { background: var(--accent); }
 
 /* Ends above the zoom buttons, unless the window is so low that it would be too small to read */
 .part-card { position: absolute; top: 16px; right: 16px; width: 312px; max-height: max(100% - 130px, min(100% - 32px, 240px)); overflow-y: auto; display: grid; gap: 10px; padding: 14px 16px 16px; background: var(--sheet); border: 1px solid var(--rule-2); border-radius: 4px; }
+.part-card.is-left { right: auto; left: 16px; }
 .part-card header { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; }
 .part-card header .icon-button { margin: -5px -8px 0 0; }
 .part-card h2 { font-size: 21px; padding-top: 1px; overflow-wrap: anywhere; }
@@ -104,7 +106,8 @@ progress::-moz-progress-bar { background: var(--accent); }
 .pull input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px var(--ink); }
 .pull input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 1px var(--accent), 0 0 0 4px var(--ink); }
 
-@media (max-width: 860px) {
+/* On a phone, and in a window where the chat leaves little room */
+@container page (max-width: 860px) {
   .exploded { grid-template: 'tools' auto 'stage' minmax(0, 1fr) 'pull' auto / minmax(0, 1fr); position: relative; }
   .parts { display: none; }
   .exploded.shows-list .parts { display: flex; position: absolute; inset: 0 0 0 0; z-index: 5; top: 52px; border: 0; }
@@ -118,7 +121,10 @@ progress::-moz-progress-bar { background: var(--accent); }
   .stage-hint { display: none; }
   .zoom { top: 8px; right: 8px; bottom: auto; }
   .zoom button { width: 44px; height: 44px; }
-  .part-card { top: auto; bottom: 8px; right: 8px; left: 8px; width: auto; max-height: 52%; }
+  /* The card goes below the car, which makes room for it */
+  .stage { display: flex; flex-direction: column; }
+  .picture { position: relative; flex: 1; min-height: 0; }
+  .part-card { position: static; flex: none; width: auto; max-height: 52%; margin: 0 8px 8px; }
   .pull { padding: 8px 12px; gap: 10px; }
   .play { min-width: 0; padding: 0 10px; margin: 0; }
   .play span { display: none; }

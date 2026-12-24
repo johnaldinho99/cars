@@ -108,7 +108,9 @@ export class Viewer {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.chasing = this.follow;
-    this.invalidate();
+    // The canvas is empty now, so there must be a picture before the page is shown.
+    this.moving = true;
+    this.#draw(performance.now());
   }
 
   // ---- what is shown ----
@@ -169,7 +171,20 @@ export class Viewer {
   /** The box around each part that is shown right now, in metres. */
   bounds() {
     const shown = this.model.parts.filter((p) => this.shown(p));
-    return (shown.length ? shown : this.model.parts).map((p) => this.boxes.get(p).clone().translate(p.object.position).applyMatrix4(this.model.root.matrixWorld));
+    return (shown.length ? shown : this.model.parts).map((p) => this.#box(p));
+  }
+
+  #box(part) {
+    return this.boxes.get(part).clone().translate(part.object.position).applyMatrix4(this.model.root.matrixWorld);
+  }
+
+  /** Goes out to where everything is seen, unless all of the part is in the picture already. */
+  bringIn(part) {
+    const { projectionMatrix, matrixWorldInverse } = this.camera;
+    const picture = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(projectionMatrix, matrixWorldInverse));
+    const { min, max } = this.#box(part);
+    const inside = [min.x, max.x].every((x) => [min.y, max.y].every((y) => [min.z, max.z].every((z) => picture.containsPoint(new THREE.Vector3(x, y, z)))));
+    if (!inside) this.view('here');
   }
 
   /** Looks at everything that is shown from a given side, or from where the camera is now. */
