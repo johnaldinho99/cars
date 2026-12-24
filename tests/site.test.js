@@ -30,8 +30,9 @@ globalThis.document = { createElement: (tag) => new Element(tag), createElementN
 globalThis.matchMedia = () => ({ matches: false });
 
 const { number, unbroken } = await import('../site/js/dom.js');
-const { pageLink, parse, to } = await import('../site/js/links.js');
-const { inline, markAt, markdown } = await import('../site/js/markdown.js');
+const { paintName } = await import('../site/js/info.js');
+const { pageLink, parse, partLink, to } = await import('../site/js/links.js');
+const { inline, markAt, markdown, withoutHalfLink } = await import('../site/js/markdown.js');
 const { estimate, perYear } = await import('../site/js/odometer.js');
 const { createParts } = await import('../site/js/parts.js');
 const { toggle } = await import('../site/js/viewer/systems.js');
@@ -57,6 +58,20 @@ test('page numbers and marks in a text become links', () => {
   assert.equal(inline('Se s. 329.').join(''), 'Se s. 329.');
 });
 
+test('parts in a text become links, but only the ones that exist', () => {
+  const on = { part: (id, words) => (id === 'batteri' ? `<${words.join('')}>` : null) };
+  assert.equal(inline('Lyft ut [batteriet](del:batteri) och [**en** annan](del:finns_inte).', on).join(''), 'Lyft ut <batteriet> och <strong>en</strong> annan.');
+  assert.equal(inline('Lyft ut [batteriet](del:batteri).').join(''), 'Lyft ut batteriet.');
+  const battery = { id: 'batteri', number: 5, name: 'Startbatteri' };
+  assert.equal(String(partLink({ id: 'x' }, battery, ['batteriet'])), '<a class="part-link" title="Visa på bilen: Startbatteri" href="#/x/sprangskiss?del=batteri"><span>batteriet</span><span class="ring" aria-hidden="true">5</span></a>');
+  assert.match(String(partLink({ id: 'x' }, battery)), /><span>del 5<\/span><\/a>$/);
+});
+
+test('a link that is still being written shows its words only', () => {
+  for (const half of ['Ta ut [batt', 'Ta ut [batteri](', 'Ta ut [batteri](del:batt']) assert.match(withoutHalfLink(half), /^Ta ut batt(eri)?$/, half);
+  for (const whole of ['Ta ut [batteri](del:batteri)', 'Ta ut [batteri](del:batteri). Sedan', 'Kod [A] först']) assert.equal(withoutHalfLink(whole), whole);
+});
+
 test('addresses within the site can be read back', () => {
   assert.equal(to('volvo_v60_2015', 'handbok', { bok: 'agarmanual', sida: 329, q: '' }), '#/volvo_v60_2015/handbok?bok=agarmanual&sida=329');
   assert.deepEqual(parse('#/volvo_v60_2015/handbok?sida=329'), { car: 'volvo_v60_2015', view: 'handbok', query: { sida: '329' } });
@@ -79,6 +94,12 @@ test('the odometer is estimated from the last two readings', () => {
   assert.ok(Math.abs(perYear(readings) - 2000) < 20);
   assert.equal(estimate(readings, Date.parse('2025-01-25')), null);
   assert.equal(perYear(readings.slice(0, 1)), null);
+});
+
+test('a paint with a code keeps its capital letters', () => {
+  assert.equal(paintName({ name: 'Savile Grey', code: '492' }), 'Savile Grey (492)');
+  assert.equal(paintName({ name: 'Röd' }), 'röd');
+  assert.equal(paintName({ hex: '#7d8387' }), undefined);
 });
 
 test('the roof box needs its rack', () => {

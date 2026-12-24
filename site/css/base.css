@@ -1,5 +1,5 @@
-/* Looks like a workshop manual: white sheets, black print, thin rules, and the
-   red of the numbered rings in Volvo's handbook for what is picked right now. */
+/* Looks like a workshop manual: white sheets, black print, thin rules, and one
+   blue for links and for what is picked right now. */
 
 @font-face { font-family: 'Barlow'; font-weight: 400; src: url('/fonts/barlow-400.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Barlow'; font-weight: 500; src: url('/fonts/barlow-500.woff2') format('woff2'); font-display: swap; }
@@ -15,9 +15,9 @@
   --ink-2: #565d62;
   --rule: #d5dadc;
   --rule-2: #a8b0b4;
-  --red: #d41042;
-  --red-dark: #ab0a33;
-  --red-tint: #fce9ee;
+  --accent: #1a6add; /* the 3D view reads it too */
+  --accent-dark: #0f4fae;
+  --accent-tint: #e5effc;
   --plate-blue: #003399;
   --sans: 'Barlow', 'Segoe UI', system-ui, sans-serif;
   --narrow: 'Barlow Condensed', 'Arial Narrow', 'Segoe UI', sans-serif;
@@ -43,7 +43,7 @@ body {
 
 h1, h2, h3 { font-family: var(--narrow); font-weight: 600; line-height: 1.15; margin: 0; text-wrap: balance; }
 p { margin: 0; }
-a { color: var(--red-dark); text-underline-offset: 2px; text-decoration-thickness: 1px; }
+a { color: var(--accent-dark); text-underline-offset: 2px; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 code { font: 13px/1.4 ui-monospace, 'Cascadia Mono', Consolas, monospace; background: var(--paper); padding: 2px 5px; border-radius: 3px; }
 
@@ -75,9 +75,14 @@ button { cursor: pointer; }
 /* The ring with a number, as in the handbook */
 .ring {
   display: inline-grid; place-items: center; min-width: 26px; height: 26px; padding: 0 5px;
-  background: var(--red); color: #fff; border-radius: 13px;
+  background: var(--accent); color: #fff; border-radius: 13px;
   font: 600 14px/1 var(--sans); font-variant-numeric: tabular-nums;
 }
+
+/* The name of a part in a text, and its number. An inline ring never ends up on a line of its own. */
+.part-link { text-decoration: none; }
+.part-link > :first-child { text-decoration: underline; text-decoration-thickness: inherit; text-underline-offset: 2px; }
+.part-link .ring { display: inline; margin-left: 4px; padding: 1px 6px 2px; font-size: 12px; user-select: none; }
 
 /* A page in the handbook */
 .page-link { white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -104,7 +109,7 @@ button { cursor: pointer; }
 .cars a:hover, .views a:hover { color: var(--ink); }
 .cars a:focus-visible, .views a:focus-visible { outline-offset: -4px; }
 .cars a[aria-current], .views a[aria-current] { color: var(--ink); }
-.cars a[aria-current]::after, .views a[aria-current]::after { content: ''; position: absolute; inset: auto 12px -1px; height: 3px; background: var(--red); }
+.cars a[aria-current]::after, .views a[aria-current]::after { content: ''; position: absolute; inset: auto 12px -1px; height: 3px; background: var(--accent); }
 .cars a:not([aria-current]) .plate { opacity: 0.62; }
 /* With several cars only the chosen one has its name written out, and the way to all of them stays in sight */
 .cars:has(a:nth-child(4)) a:not([aria-current]) .car-name { display: none; }

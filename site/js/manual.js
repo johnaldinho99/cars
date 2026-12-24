@@ -1,8 +1,6 @@
 // The manuals: search in all of the car's books and read them at the right page.
 import { debounce, fill, getJson, h, icon } from './dom.js';
-import { bookFile, pageLink } from './links.js';
-
-const narrow = matchMedia('(max-width: 860px)');
+import { bookFile, pageLink, phone } from './links.js';
 
 /** A snippet from the search, with the hits marked. */
 export const highlighted = (snippet) => snippet.map(([text, found]) => (found ? h('mark', null, text) : text));
@@ -82,7 +80,7 @@ export function createManual() {
       }
       const book = car.manuals.find((b) => b.id === bok) ?? at?.book ?? car.manuals[0];
       const page = Math.min(book.pages, Math.max(1, Number(sida) || (book === at?.book ? at.page : 1)));
-      if (!narrow.matches) open(book, page);
+      if (!phone.matches) open(book, page);
       search();
     },
   };

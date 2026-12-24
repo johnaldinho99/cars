@@ -56,13 +56,14 @@ const EDGE = `
   }`;
 
 const DRAW = `
-  varying vec2 uv_; uniform sampler2D edge; uniform sampler2D a; uniform sampler2D b; uniform vec2 px; uniform vec2 size;
+  varying vec2 uv_; uniform sampler2D edge; uniform sampler2D a; uniform sampler2D b; uniform sampler2D whole; uniform vec2 px; uniform vec2 size;
   uniform vec3 paper; uniform vec3 ink; uniform vec3 mark; uniform float picked; uniform float hover; uniform float dash; uniform float gap; uniform vec2 shift;
   void main() {
     vec4 e = texture2D(edge, uv_);
     vec3 col = paper;
     float id = texture2D(a, uv_).z; float idb = texture2D(b, uv_).z;
     if (picked > 0.0 && (id == picked || idb == picked)) col = mix(paper, mark, 0.42);
+    else if (picked > 0.0 && texture2D(whole, uv_).z > 0.0) col = mix(paper, mark, 0.26); // behind something else
     else if (hover > 0.0 && (id == hover || idb == hover)) col = mix(paper, mark, 0.2);
     if (e.x > 0.02) {
       vec2 sum = vec2(0.0);
@@ -83,11 +84,13 @@ const DRAW = `
   }`;
 
 export class Linework {
-  constructor(renderer) {
+  /** @param {THREE.Color} mark the colour of the picked part */
+  constructor(renderer, mark) {
     this.renderer = renderer;
     const target = (opts) => new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, type: THREE.HalfFloatType, depthBuffer: false, ...opts });
     this.solid = target({ depthBuffer: true, type: THREE.FloatType });
     this.glass = target({ depthBuffer: true, type: THREE.FloatType });
+    this.whole = target({ type: THREE.UnsignedByteType }); // all of the picked part, also what is hidden
     this.edge = target({ type: THREE.UnsignedByteType });
     this.sum = [target(), target()];
     this.solidMaterial = new THREE.ShaderMaterial(surfaceShader(false));
@@ -97,8 +100,8 @@ export class Linework {
     const v2 = () => ({ value: new THREE.Vector2() });
     this.find = pass(EDGE, { a: { value: this.solid.texture }, b: { value: this.glass.texture }, px: v2(), width: { value: 1 } });
     this.draw = pass(DRAW, {
-      edge: { value: this.edge.texture }, a: { value: this.solid.texture }, b: { value: this.glass.texture }, px: v2(), size: v2(), shift: v2(),
-      paper: { value: new THREE.Color('#ffffff') }, ink: { value: new THREE.Color('#111418') }, mark: { value: new THREE.Color('#f0859f') },
+      edge: { value: this.edge.texture }, a: { value: this.solid.texture }, b: { value: this.glass.texture }, whole: { value: this.whole.texture }, px: v2(), size: v2(), shift: v2(),
+      paper: { value: new THREE.Color('#ffffff') }, ink: { value: new THREE.Color('#111418') }, mark: { value: mark.clone().convertLinearToSRGB() }, // as shown, the shader draws straight to the screen
       picked: { value: 0 }, hover: { value: 0 }, dash: { value: 6 }, gap: { value: 4 },
     });
     this.blend = pass('varying vec2 uv_; uniform sampler2D old; uniform sampler2D now; uniform float k; void main() { gl_FragColor = mix(texture2D(old, uv_), texture2D(now, uv_), k); }', { old: { value: null }, now: { value: null }, k: { value: 1 } });
@@ -111,7 +114,7 @@ export class Linework {
   }
 
   resize(w, h, ratio) {
-    for (const t of [this.solid, this.glass, this.edge, this.frame, ...this.sum]) t.setSize(w, h);
+    for (const t of [this.solid, this.glass, this.whole, this.edge, this.frame, ...this.sum]) t.setSize(w, h);
     for (const p of [this.find, this.draw]) p.uniforms.px.value.set(1 / w, 1 / h);
     this.draw.uniforms.size.value.set(w, h);
     this.find.uniforms.width.value = Math.max(0.8, 0.75 * ratio);
@@ -156,8 +159,8 @@ export class Linework {
     const alpha = renderer.getClearAlpha();
     renderer.setClearColor(0x000000, 0);
     const keep = meshes.map((m) => m.visible);
-    const layer = (glass, material, target) => {
-      meshes.forEach((m, i) => (m.visible = keep[i] && Boolean(m.userData.clear) === glass));
+    const layer = (belongs, material, target) => {
+      meshes.forEach((m, i) => (m.visible = keep[i] && belongs(m.userData)));
       renderer.setRenderTarget(target);
       renderer.clear();
       scene.overrideMaterial = material;
@@ -166,8 +169,9 @@ export class Linework {
     };
     const background = scene.background;
     scene.background = null;
-    layer(false, this.solidMaterial, this.solid);
-    layer(true, this.glassMaterial, this.glass);
+    layer((m) => !m.clear, this.solidMaterial, this.solid);
+    layer((m) => m.clear, this.glassMaterial, this.glass);
+    if (picked) layer((m) => m.number === picked, this.solidMaterial, this.whole);
     meshes.forEach((m, i) => (m.visible = keep[i]));
     this.current = null;
     scene.overrideMaterial = null;

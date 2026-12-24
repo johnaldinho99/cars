@@ -7,6 +7,7 @@ import { pathToFileURL } from 'node:url';
 import * as kit from '../site/js/viewer/kit/index.js';
 import { EXTRAS, SYSTEMS } from '../site/js/viewer/systems.js';
 import { ROOT, listCarIds, loadCar } from '../server/cars.js';
+import { listParts, readParts } from '../server/parts.js';
 
 for (const id of await listCarIds()) {
   const file = path.join(ROOT, id, '3d', 'model.js');
@@ -33,6 +34,11 @@ for (const id of await listCarIds()) {
         // Otherwise it would stay behind when the extra is taken off the car.
         if (part.systems.some((s) => s in EXTRAS)) assert.equal(part.systems.length, 1, part.id);
       }
+    });
+
+    await t.test('the chat has the same list of parts, with names that it can link to', async () => {
+      for (const part of model.parts) assert.match(part.id, /^\w+$/);
+      assert.deepEqual(await readParts(path.join(ROOT, id)), listParts(model), 'the list is old, run npm run parts');
     });
 
     await t.test('page references exist in the manual', () => {

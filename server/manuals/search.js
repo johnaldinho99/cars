@@ -4,9 +4,9 @@
 const STOP = new Set(
   ('och att det som en ett är på i av för med jag min mitt mina kan hur vad var när vilken vilket vilka ska skall om den de till från eller ' +
     'man har du din ditt dina inte finns bilen bil bilens så här där något någon nån få får gör göra mig sig vill behöver måste ' +
-    'ha hade vara blir bli bör kunna skulle ju bara mycket många ofta dags').split(' '),
+    'ha hade vara blir bli bör kunna skulle ju bara mycket många ofta dags del delen delar delarna sitter ligger hittar heter').split(' '),
 );
-const ENDINGS = ['ningarna', 'ningar', 'ningen', 'arnas', 'ernas', 'arna', 'erna', 'orna', 'ande', 'ning', 'ade', 'are', 'ens', 'ets', 'an', 'ar', 'er', 'or', 'en', 'et', 'na', 'as', 'a', 'e', 's', 't', 'n'];
+const ENDINGS = ['ningarna', 'ningar', 'ningen', 'arnas', 'ernas', 'arens', 'arna', 'erna', 'orna', 'aren', 'ande', 'ning', 'ade', 'are', 'ern', 'ens', 'ets', 'an', 'ar', 'er', 'or', 'en', 'et', 'na', 'as', 'a', 'e', 's', 't', 'n'];
 // In motor, sensor, generator and reflektor the last letters are not an ending, as they are in lampor.
 const WHOLE = /(ot|ns|at|kt|ess)or$/;
 // Words for the same thing. The manual may use another one than the question does.
@@ -15,9 +15,10 @@ const SAME = [
   'hjulbult hjulskruv hjulmutter hjulmuttrar', 'kylarvätska kylvätska glykol', 'vindrutevätska spolarvätska', 'oljesticka mätsticka oljemätsticka',
   'bilbarnstol barnstol barnskydd', 'nackstöd nackskydd huvudstöd', 'airbag krockkudde', 'stolsvärme sätesvärme', 'motorvärmare kupévärmare',
   'backkamera parkeringskamera parkeringshjälpkamera', 'backsensor parkeringssensor parkeringshjälp', 'takräcke lasthållare', 'elhiss fönsterhiss',
-  'innerbelysning kupébelysning interiörbelysning', 'framlykta framlampa strålkastare', 'baklykta baklampa', 'tuta signalhorn', 'kofångare stötfångare',
+  'innerbelysning kupébelysning interiörbelysning', 'framlykta framlampa strålkastare', 'baklykta baklampa bakljus', 'tuta signalhorn', 'kofångare stötfångare',
   'bensinmätare tankmätare bränslemätare', 'varvräknare varvtalsmätare', 'däcktrycksvarnare däcktrycksövervakning', 'pollenfilter kupéfilter',
-  'sotfilter partikelfilter', 'immobilizer startspärr',
+  'sotfilter partikelfilter', 'immobilizer startspärr', 'bromskloss bromsbelägg', 'vindrutetorkare torkararm torkarblad', 'däcklagning punkteringssats däcktätning',
+  'bältessträckare bältesförsträckare',
 ].map((group) => group.split(' ').map(stem));
 const FIELD = { title: 4, heading: 2, body: 1 };
 // How much of the question a hit must cover, where rare words count the most. Otherwise a question
@@ -26,10 +27,12 @@ const COVER = 0.35;
 
 export const words = (text) => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
+/** The word without its ending, so that filter and filtret, or kamrem and kamremmen, are the same. */
 export function stem(word) {
   if (WHOLE.test(word)) return word;
-  const ending = ENDINGS.find((e) => word.endsWith(e) && word.length - e.length >= 3);
-  return ending ? word.slice(0, -ending.length) : word;
+  const plain = word.replace(/([^aeiouyåäö])ret$/, '$1er');
+  const ending = ENDINGS.find((e) => plain.endsWith(e) && plain.length - e.length >= 3);
+  return (ending ? plain.slice(0, -ending.length) : plain).replace(/(.{4}m)m$/, '$1');
 }
 
 /** How well a word in the text answers a word in the question, 0 to 1. */
@@ -71,7 +74,7 @@ export function createSearch(articles) {
   function divide(word) {
     const whole = stem(word);
     const group = SAME.find((g) => g.some((s) => whole.startsWith(s)));
-    if (group) return [group];
+    if (group) return [[...new Set([whole, ...group])]];
     if (known.has(whole) || [...postings.keys()].some((w) => likeness(w, whole))) return [[whole]];
     for (let i = 4; i <= word.length - 4; i++) {
       const halves = [stem(word.slice(0, i)), stem(word.slice(i))];

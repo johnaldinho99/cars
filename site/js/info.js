@@ -11,6 +11,9 @@ function sourceLink(car, row) {
   return source && h('a', { href: source.url, target: '_blank', rel: 'noopener noreferrer' }, source.title);
 }
 
+/** A paint with a code is written as the name it is, a plain colour as a common word. */
+export const paintName = ({ name, code }) => (code ? `${name} (${code})` : name?.toLowerCase());
+
 function odometer(car) {
   const { readings = [], unit = 'mil' } = car.odometer ?? {};
   const last = readings.at(-1);
@@ -51,14 +54,14 @@ export function createInfo() {
       const handy = (car.facts ?? []).flatMap((group) => group.rows).filter((row) => row.handy);
       const sources = Object.values(car.sources ?? {});
       fill(inner,
-        h('header', { class: 'info-head' }, plate(car.plate), h('div', null, h('h1', null, `${car.name} ${car.engine ?? ''}`.trim()), h('p', null, [car.label, `årsmodell ${car.modelYear}`, car.paint?.name?.toLowerCase()].filter(Boolean).join(', ')))),
+        h('header', { class: 'info-head' }, plate(car.plate), h('div', null, h('h1', null, `${car.name} ${car.engine ?? ''}`.trim()), h('p', null, [car.label, `årsmodell ${car.modelYear}`, car.paint && paintName(car.paint)].filter(Boolean).join(', ')))),
         h('div', { class: 'info-top' }, odometer(car),
           handy.length > 0 && h('section', { class: 'handy' }, h('h2', null, 'Bra att ha nära till hands'), h('dl', null, handy.map((row) => h('div', null, h('dt', null, row.label), h('dd', null, unbroken(row.handy === true ? row.value : row.handy), ' ', h('span', { class: 'from' }, sourceLink(car, row)))))))),
         car.notes && h('div', { class: 'notes' }, sections(markdown(car.notes, { page: (n, text) => pageLink(car, n, null, text) }))),
         car.facts?.length > 0 && h('section', { class: 'facts' }, h('h2', null, 'Fakta'), h('div', { class: 'facts-groups' }, car.facts.map((group) => factTable(car, group)))),
         h('footer', { class: 'info-foot' },
           h('p', null, car.manuals[0] && `Sidnummer gäller boken ${[car.manuals[0].title, car.manuals[0].number && `(${car.manuals[0].number})`].filter(Boolean).join(' ')}. `, sources.length > 0 && [car.manuals[0] ? 'Övrigt är hämtat från ' : 'Uppgifterna är hämtade från ', sources.map((s, i) => [i > 0 && (i === sources.length - 1 ? ' och ' : ', '), h('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer' }, s.title), ` ${s.fetched}`]), '.']),
-          h('p', null, 'Ändra uppgifterna i ', h('code', null, `${car.id}/car.json`), ' och ', h('code', null, `${car.id}/notes.md`), '.')),
+          h('p', null, 'Miltal, datum och annat om just den här bilen ändras i ', h('code', null, `${car.id}/private/`), ', som aldrig hamnar i git. Fakta om modellen står i ', h('code', null, `${car.id}/car.json`), ' och ', h('code', null, 'notes.md'), ', som är publika.')),
       );
     },
   };

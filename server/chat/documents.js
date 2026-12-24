@@ -1,7 +1,8 @@
-// The car's facts, notes and manual sections as documents that the model can cite. Each document
-// is a list of blocks, and each block knows where on the site it can be read.
+// The car's facts, notes, manual sections and parts as documents that the model can cite. Each
+// document is a list of blocks, and each block knows where on the site it can be read.
 import { createSearch } from '../manuals/search.js';
 import { pageAt } from '../manuals/library.js';
+import { PARTS_TITLE } from './prompts.js';
 
 const page = (book, n) => ({ kind: 'page', book, page: n });
 
@@ -48,6 +49,14 @@ function section(article) {
 
 export const carDocuments = (car) => [facts(car), notes(car)].filter((d) => d.blocks.length);
 export const sectionDocuments = (articles) => articles.map(section).filter((d) => d.blocks.length);
+
+/** The parts that the answer may link to, written the way that the answer should write them. */
+export function partDocuments(entries, car) {
+  const mark = ({ id, name }) => `[${name}](del:${id})`;
+  const more = ({ page: n, book }) => n && `Mer i ${(car.manuals.find((m) => m.id === book) ?? car.manuals[0])?.title ?? 'handboken'}, s. ${n}.`;
+  const blocks = entries.map((entry) => ({ text: [`${entry.parts.map(mark).join(', ')}.`, entry.text, more(entry)].filter(Boolean).join(' '), from: { kind: 'part', ...entry.parts[0] } }));
+  return blocks.length ? [{ title: PARTS_TITLE, blocks }] : [];
+}
 
 /** Searches the car's own papers, for when there is no model that reads them: [{ title, text, from, stems }]. */
 export function searchOwn(car, question, limit) {

@@ -7,7 +7,6 @@ import { Linework } from './linework.js';
 
 const CLEAR = new Set(['glass', 'lens']); // see-through in every mode
 const SHELL = new Set(['kaross', 'stomme', 'glas', 'belysning']); // turns to mist in the x-ray mode
-const MARK = '#d41042'; // the red of the numbered rings in the handbook
 const VIEWS = {
   start: [-0.78, 0.36, 0.86],
   front: [-1, 0.1, 0.0001],
@@ -35,7 +34,9 @@ export class Viewer {
     this.controls = new OrbitControls(this.camera, canvas);
     Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.09, minDistance: 0.15, maxDistance: 32, zoomToCursor: true, rotateSpeed: 0.8 });
     this.controls.addEventListener('change', () => this.invalidate());
-    this.lines = new Linework(this.renderer);
+    // What is picked has the same colour here as on the rest of the page.
+    this.accent = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
+    this.lines = new Linework(this.renderer, this.accent);
     this.mode = 'color';
     this.amount = 0;
     this.hidden = new Set(); // switched-off systems
@@ -47,7 +48,7 @@ export class Viewer {
     this.follow = true; // keeps everything in the picture, until someone zooms or pans
     this.chasing = false;
     // Shows the picked part through whatever is in front of it.
-    this.through = new THREE.MeshBasicMaterial({ color: MARK, transparent: true, opacity: 0.3, depthFunc: THREE.GreaterDepth, depthWrite: false, toneMapped: false });
+    this.through = new THREE.MeshBasicMaterial({ color: this.accent, transparent: true, opacity: 0.3, depthFunc: THREE.GreaterDepth, depthWrite: false, toneMapped: false });
     this.#pointer();
     new ResizeObserver(() => this.resize()).observe(canvas);
     this.resize();
@@ -107,7 +108,9 @@ export class Viewer {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.chasing = this.follow;
-    this.invalidate();
+    // The canvas is empty now, so there must be a picture before the page is shown.
+    this.moving = true;
+    this.#draw(performance.now());
   }
 
   // ---- what is shown ----
@@ -168,7 +171,20 @@ export class Viewer {
   /** The box around each part that is shown right now, in metres. */
   bounds() {
     const shown = this.model.parts.filter((p) => this.shown(p));
-    return (shown.length ? shown : this.model.parts).map((p) => this.boxes.get(p).clone().translate(p.object.position).applyMatrix4(this.model.root.matrixWorld));
+    return (shown.length ? shown : this.model.parts).map((p) => this.#box(p));
+  }
+
+  #box(part) {
+    return this.boxes.get(part).clone().translate(part.object.position).applyMatrix4(this.model.root.matrixWorld);
+  }
+
+  /** Goes out to where everything is seen, unless all of the part is in the picture already. */
+  bringIn(part) {
+    const { projectionMatrix, matrixWorldInverse } = this.camera;
+    const picture = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(projectionMatrix, matrixWorldInverse));
+    const { min, max } = this.#box(part);
+    const inside = [min.x, max.x].every((x) => [min.y, max.y].every((y) => [min.z, max.z].every((z) => picture.containsPoint(new THREE.Vector3(x, y, z)))));
+    if (!inside) this.view('here');
   }
 
   /** Looks at everything that is shown from a given side, or from where the camera is now. */
@@ -183,6 +199,21 @@ export class Viewer {
     const { position, target } = this.#fit([boxes].flat(), dir);
     this.follow = this.chasing = false;
     this.#fly(position, target, animate ? 650 : 0);
+  }
+
+  /**
+   * Goes this many times closer, or further away when it is less than one. The picked part, or
+   * else the middle, stays where it is in the picture.
+   */
+  zoom(times) {
+    const { position, target } = this.flight ? this.goal : { position: this.camera.position, target: this.controls.target };
+    const still = this.#inPicture(this.picked) ? this.#spot(this.picked) : target.clone();
+    const { minDistance, maxDistance } = this.controls;
+    const [near, far] = [Math.min(position.distanceTo(still), position.distanceTo(target)), position.distanceTo(target)];
+    const k = THREE.MathUtils.clamp(1 / times, Math.min(1, minDistance / near), Math.max(1, maxDistance / far));
+    const move = (p) => p.clone().sub(still).multiplyScalar(k).add(still);
+    this.follow = this.chasing = false;
+    this.#fly(move(position), move(target), 260);
   }
 
   #direction() {
@@ -229,9 +260,19 @@ export class Viewer {
 
   /** Where a part is on the canvas, in CSS pixels, or null if it is behind the camera. */
   locate(part) {
-    if (!this.anchors.has(part)) this.anchors.set(part, this.#anchor(part));
-    const p = this.anchors.get(part).clone().add(part.object.position).applyMatrix4(this.model.root.matrixWorld).project(this.camera);
+    const p = this.#spot(part).project(this.camera);
     return p.z < 1 ? [((p.x + 1) / 2) * this.canvas.clientWidth, ((1 - p.y) / 2) * this.canvas.clientHeight] : null;
+  }
+
+  #inPicture(part) {
+    const [x, y] = (part && this.shown(part) && this.locate(part)) || [-1, -1];
+    return x >= 0 && y >= 0 && x <= this.canvas.clientWidth && y <= this.canvas.clientHeight;
+  }
+
+  /** The point in the room that the number of a part points to. */
+  #spot(part) {
+    if (!this.anchors.has(part)) this.anchors.set(part, this.#anchor(part));
+    return this.anchors.get(part).clone().add(part.object.position).applyMatrix4(this.model.root.matrixWorld);
   }
 
   /** The point on the surface that is nearest to the middle of the part. */
@@ -254,6 +295,7 @@ export class Viewer {
     const p0 = this.camera.position.clone();
     const t0 = this.controls.target.clone();
     const start = performance.now();
+    this.goal = { position, target };
     this.flight = (now) => {
       const k = ms ? Math.min(1, (now - start) / ms) : 1;
       const e = 1 - (1 - k) ** 3;
@@ -348,7 +390,7 @@ export class Viewer {
       for (const mesh of part.object.children) {
         own.set(mesh, mesh.material);
         mesh.material = mesh.material.clone();
-        mesh.material.emissive.set(MARK);
+        mesh.material.emissive.copy(this.accent);
         mesh.material.emissiveIntensity = part === picked ? 0.5 : 0.22;
       }
     }

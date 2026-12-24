@@ -1,0 +1,4 @@
+#!/bin/sh
+# Stops a push if one of its commits has something private or copyrighted in it, see scripts/guard.js.
+# npm install switches it on. Never go around it with --no-verify.
+exec node scripts/guard.js --pre-push

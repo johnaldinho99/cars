@@ -1,9 +1,9 @@
-// The chat panel. Each question stands as a heading with its answer below, and every statement
-// in an answer is followed by a link to the page it comes from.
+// The chat panel. Each question stands as a heading with its answer below. Every statement in an
+// answer is followed by a link to the page it comes from, and the parts it names are links too.
 import { fill, getJson, h, icon } from './dom.js';
-import { pageLink, to } from './links.js';
+import { pageLink, partLink, phone, to } from './links.js';
 import { highlighted } from './manual.js';
-import { markAt, markdown } from './markdown.js';
+import { markAt, markdown, withoutHalfLink } from './markdown.js';
 
 const QUESTIONS = ['Vilket däcktryck ska jag ha?', 'Hur byter jag halvljuslampa?', 'Vad betyder varningslamporna?', 'När ska bilen besiktas?'];
 const ERRORS = {
@@ -48,8 +48,10 @@ export function createChat(panel, on) {
   panel.append(
     h('header', null, title, clear, h('button', { type: 'button', class: 'icon-button', 'aria-label': 'Stäng chatten', onclick: () => api.close() }, icon('close'))),
     log, form,
-    h('p', { class: 'chat-foot' }, 'Svaren skrivs av en AI utifrån handböckerna och bilens faktablad. Kontrollera på sidan som anges innan du skruvar.'));
+    h('p', { class: 'chat-foot' }, 'Svaren skrivs av en AI utifrån handböckerna, bilens faktablad och sprängskissen. Kontrollera på sidan som anges innan du skruvar.'));
   panel.addEventListener('keydown', (e) => e.key === 'Escape' && api.close());
+  // Where the panel covers the page it must go away to show what a link leads to.
+  log.addEventListener('click', (e) => phone.matches && e.target.closest('a[href^="#"]') && api.close());
 
   function fit() {
     field.style.height = 'auto';
@@ -68,13 +70,14 @@ export function createChat(panel, on) {
     const links = places.map((p) => {
       if (p.kind === 'page') return pageLink(car, p.page, p.book);
       if (p.kind === 'web') return h('a', { href: p.url, target: '_blank', rel: 'noopener noreferrer' }, p.title);
+      if (p.kind === 'part') return partLink(car, p);
       return h('a', { href: to(car.id, 'information') }, 'bilens sida');
     });
     return h('span', { class: 'cite' }, links.filter(Boolean).flatMap((link, i) => (i ? [', ', link] : [link])));
   }
 
   function answerOf(turn) {
-    const { pieces, status, hits, error } = turn;
+    const { pieces, status, hits, parts = new Map(), error } = turn;
     // The same page after several sentences in a row is only shown after the last one.
     const last = (i) => {
       const next = pieces.slice(i + 1).findIndex((p) => p.places);
@@ -87,9 +90,11 @@ export function createChat(panel, on) {
       if (piece.text) text += piece.text;
       else if (last(i)) text = text.replace(/\s*$/, (space) => markAt(i) + space);
     });
+    const part = (id, words) => (parts.has(id) ? partLink(car, parts.get(id), words) : null);
     return [
-      ...markdown(text, { page, mark: (i) => sources(pieces[i].places) }),
-      hits && h('p', null, hits.length ? 'Chatten har ingen API-nyckel än, men det här hittar sökningen:' : 'Chatten har ingen API-nyckel än, och sökningen gav inget.'),
+      ...markdown(withoutHalfLink(text), { page, part, mark: (i) => sources(pieces[i].places) }),
+      hits && h('p', null, hits.length || parts.size ? 'Chatten har ingen API-nyckel än, men det här hittar sökningen:' : 'Chatten har ingen API-nyckel än, och sökningen gav inget.'),
+      hits && parts.size > 0 && h('p', null, 'På bilen: ', [...parts.values()].flatMap((p, i) => [i > 0 && ', ', partLink(car, p, p.name)])),
       hits?.length > 0 && h('ul', { class: 'chat-hits' }, hits.map((hit) => h('li', null, h('strong', null, hit.title), ' ', sources([hit.place]), h('p', null, highlighted(hit.snippet))))),
       status && h('p', { class: 'chat-status' }, status),
       error && h('p', { class: 'chat-error', role: 'alert' }, ERRORS[error] ?? ERRORS.failed),
@@ -102,8 +107,8 @@ export function createChat(panel, on) {
     if (!talk.length) {
       const examples = car.questions ?? QUESTIONS;
       return fill(log,
-        h('p', null, 'Fråga om allt som har med bilen att göra: hur något fungerar, vad en lampa betyder, vilka vätskor och däck den ska ha.'),
-        ready === false && h('p', { class: 'chat-note' }, 'Chatten har ingen API-nyckel än. Så länge söker den i handböckerna och bilens uppgifter. Lägg nyckeln i filen ', h('code', null, '.env'), ' och starta om servern, stegen står i README.'),
+        h('p', null, 'Fråga om allt som har med bilen att göra: hur något fungerar, var en del sitter, vad en lampa betyder, vilka vätskor och däck den ska ha.'),
+        ready === false && h('p', { class: 'chat-note' }, 'Chatten har ingen API-nyckel än. Så länge söker den i handböckerna, bilens uppgifter och sprängskissen. Lägg nyckeln i filen ', h('code', null, '.env'), ' och starta om servern, stegen står i README.'),
         h('ul', { class: 'examples' }, examples.map((q) => h('li', null, h('button', { type: 'button', onclick: () => ask(q) }, q)))));
     }
     fill(log, talk.map((turn) => (turn.element ??= h('section', { class: 'turn' }, h('h3', null, turn.question), h('div', { class: 'answer' })))));
@@ -124,6 +129,7 @@ export function createChat(panel, on) {
   // ---- asking ----
 
   function receive(turn, event) {
+    if (event.parts) turn.parts = new Map(event.parts.map((p) => [p.id, p]));
     if (event.type === 'reading') turn.status = event.sections.length ? `Läser ${event.sections.map((s) => s.title).slice(0, 3).join(', ')}${event.sections.length > 3 ? ' med flera' : ''}` : 'Läser faktabladet';
     else if (event.type === 'text') {
       turn.status = null;

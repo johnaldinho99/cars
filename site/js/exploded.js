@@ -7,6 +7,7 @@ const MODES = { color: 'Bilens färg', lines: 'Streckade linjer', xray: 'Röntge
 const ANGLES = { start: 'Snett', front: 'Fram', back: 'Bak', left: 'Vänster', right: 'Höger', top: 'Ovan', below: 'Under' };
 const STEPS = 1000;
 const PLAY_TIME = 5200;
+const ZOOM = 1.4; // how much closer one press on + goes
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 
 /**
@@ -24,7 +25,13 @@ export function createExploded(on) {
   const ring = h('span', { class: 'ring' });
   const callout = h('div', { class: 'callout', hidden: true, 'aria-hidden': 'true' }, svg('svg', { class: 'callout-line' }, lead, svg('circle', { r: 3 })), ring);
   const card = h('article', { class: 'part-card', hidden: true, 'aria-live': 'polite' });
-  const stage = h('div', { class: 'stage' }, canvas, callout, tag, hint, loading, card);
+  const zoom = h('div', { class: 'zoom', role: 'group', 'aria-label': 'Zooma' },
+    [['plus', 'Zooma in', ZOOM], ['minus', 'Zooma ut', 1 / ZOOM]].map(([sign, name, times]) => h('button', { type: 'button', title: name, 'aria-label': name, onclick: () => {
+      hint.hidden = true;
+      viewer?.zoom(times);
+    } }, icon(sign))));
+  const picture = h('div', { class: 'picture' }, canvas, callout, tag, hint, zoom, loading);
+  const stage = h('div', { class: 'stage' }, picture, card);
 
   const modes = h('fieldset', { class: 'segmented' }, h('legend', { class: 'sr' }, 'Utseende'),
     Object.entries(MODES).map(([key, name]) => h('label', null, h('input', { type: 'radio', name: 'mode', value: key, checked: key === 'color', onchange: () => setMode(key) }), h('span', null, name))));
@@ -128,13 +135,14 @@ export function createExploded(on) {
     tag.hidden = true;
     if (part && fromList) {
       parts.reveal(part);
-      if (matchMedia('(max-width: 860px)').matches) toggleList(false);
+      toggleList(false); // where the list covers the car
     }
     if (viewer?.only) {
       viewer.setOnly(part);
       viewer.view('here');
     }
     viewer?.pick(part);
+    if (part && fromList) viewer?.bringIn(part);
     parts.mark(part);
     showCard();
     on.picked(part);
@@ -142,7 +150,7 @@ export function createExploded(on) {
 
   function showCard() {
     card.hidden = !picked;
-    if (!picked) return;
+    if (!picked) return card.classList.remove('is-left');
     const { number, name, info, systems, page, book } = picked;
     const alone = viewer.only === picked;
     fill(card,
@@ -166,6 +174,7 @@ export function createExploded(on) {
     callout.hidden = !at || at[0] < 0 || at[1] < 0 || at[0] > w || at[1] > ht;
     if (callout.hidden) return;
     const [x, y] = at;
+    stepAside(x, y);
     const dx = x > w - 380 ? -44 : 44; // away from the card
     const dy = y < 70 ? 44 : -44;
     callout.style.transform = `translate(${x}px, ${y}px)`;
@@ -173,6 +182,13 @@ export function createExploded(on) {
     ring.textContent = picked.number;
     lead.setAttribute('x2', dx);
     lead.setAttribute('y2', dy);
+  }
+
+  /** Moves the card to the other side of the car when it is in front of the part that it is about. */
+  function stepAside(x, y) {
+    const { offsetLeft: here, offsetTop: top, offsetWidth: w, offsetHeight: ht } = card;
+    const covers = (left) => x > left - 20 && x < left + w + 20 && y > top - 20 && y < top + ht + 20;
+    if (covers(here) && !covers(stage.clientWidth - here - w)) card.classList.toggle('is-left');
   }
 
   function showTag(part, x, y) {
@@ -246,7 +262,7 @@ export function createExploded(on) {
     async show(car, partId) {
       if (carId !== car.id) await load(car);
       const part = model?.byId.get(partId) ?? null;
-      if (part && part !== picked) choose(part, { fromList: true });
+      if (part) choose(part, { fromList: true });
     },
   };
 }

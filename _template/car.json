@@ -1,24 +1,19 @@
 {
   "name": "{{name}}",
-  "plate": "{{plate}}",
-  "label": "{{label}}",
+  "plate": "ABC123",
+  "label": "Exempelbil",
   "modelYear": "{{year}}",
   "engine": "",
   "paint": { "name": "", "hex": "#8a8f93" },
-  "odometer": {
-    "unit": "mil",
-    "source": "biluppgifter",
-    "readings": []
-  },
   "facts": [
     {
       "title": "Bilen",
       "rows": [
-        { "label": "Registreringsnummer", "value": "{{plate}}", "source": "biluppgifter" }
+        { "label": "Registreringsnummer", "value": "ABC123 (exempel)", "source": "biluppgifter" }
       ]
     }
   ],
   "sources": {
-    "biluppgifter": { "title": "biluppgifter.se", "url": "https://biluppgifter.se/fordon/{{plate_lower}}/", "fetched": "{{today}}" }
+    "biluppgifter": { "title": "biluppgifter.se", "url": "https://biluppgifter.se/", "fetched": "{{today}}" }
   }
 }

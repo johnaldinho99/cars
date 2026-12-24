@@ -1,0 +1,99 @@
+{
+  "name": "Volvo V60",
+  "plate": "ABC123",
+  "label": "Exempelbil",
+  "modelYear": 2015,
+  "engine": "D2",
+  "paint": { "name": "Savile Grey", "code": "492", "hex": "#47484a" },
+  "questions": ["Vilket däcktryck ska jag ha?", "Är det dags att byta kamrem?", "Hur byter jag halvljuslampa?", "Hur töms partikelfiltret?"],
+  "facts": [
+    {
+      "title": "Bilen",
+      "rows": [
+        { "label": "Modell", "value": "Volvo V60 D2 (1.6 DRIVe), första generationen efter ansiktslyftet", "source": "carinfo" },
+        { "label": "Registreringsnummer", "value": "ABC123 (exempel)", "source": "biluppgifter" },
+        { "label": "Årsmodell", "value": "2015", "source": "biluppgifter" },
+        { "label": "Kaross", "value": "Kombi, 5 dörrar, 5 platser", "source": "biluppgifter" }
+      ]
+    },
+    {
+      "title": "Motor och körning",
+      "rows": [
+        { "label": "Motor", "value": "D4162T, fyrcylindrig diesel på 1,560 liter med turbo och common rail", "page": 407 },
+        { "label": "Effekt", "value": "84 kW (115 hk) vid 3 600 r/min", "page": 407 },
+        { "label": "Vridmoment", "value": "270 Nm vid 1 750–2 500 r/min", "page": 407 },
+        { "label": "Cylindrar", "value": "75 mm diameter, 88,3 mm slaglängd, kompression 16,0:1", "page": 407 },
+        { "label": "Kamaxeldrivning", "value": "Kamrem", "source": "biluppgifter" },
+        { "label": "Avgasrening", "value": "Partikelfilter, Euro 5", "source": "biluppgifter" },
+        { "label": "Växellåda", "value": "Manuell, 6 växlar (MMT6)", "page": 413 },
+        { "label": "Drivning", "value": "Framhjulsdrift", "source": "biluppgifter" },
+        { "label": "0–100 km/h", "value": "11,3 sekunder", "source": "biluppgifter" },
+        { "label": "Toppfart", "value": "190 km/h", "source": "biluppgifter" },
+        { "label": "Förbrukning", "value": "4,1 l/100 km blandad körning (4,6 stad, 3,8 landsväg)", "page": 418 },
+        { "label": "Koldioxid", "value": "108 g/km blandad körning", "page": 418 }
+      ]
+    },
+    {
+      "title": "Vätskor",
+      "rows": [
+        { "label": "Bränsle", "value": "Diesel, tanken rymmer ca 67 liter", "page": 416 },
+        { "label": "Motorolja", "value": "ACEA A5/B5, SAE 5W-30, ca 3,8 liter med filter. SAE 0W-30 vid ogynnsam körning", "page": 410, "handy": "5W-30, ACEA A5/B5" },
+        { "label": "Kylvätska", "value": "10,5 liter, av Volvo rekommenderad kylvätska blandad med 50 % vatten", "page": 412 },
+        { "label": "Växellådsolja", "value": "BOT 350 M3, ca 1,7 liter. Behöver normalt inte bytas", "page": 413 },
+        { "label": "Broms- och kopplingsvätska", "value": "DOT 4, 0,6 liter", "page": 415 },
+        { "label": "Styrservoolja", "value": "WSS M2C204-A2 eller likvärdig", "page": 415 },
+        { "label": "Spolarvätska", "value": "4,0 liter, eller 5,4 liter med strålkastarrengöring", "page": 415 }
+      ]
+    },
+    {
+      "title": "Däck och hjul",
+      "rows": [
+        { "label": "Däck", "value": "205/60 R16 96H", "source": "biluppgifter" },
+        { "label": "Fälg", "value": "7J × 16, ET50, bultcirkel 5 × 108, navhål 63,3 mm", "source": "biluppgifter" },
+        { "label": "Däcktryck", "value": "230 kPa fram och bak med 1–3 personer (över 160 km/h: 260 fram, 240 bak)", "page": 426, "handy": "230 kPa fram och bak med 1–3 personer" },
+        { "label": "Däcktryck med full last", "value": "260 kPa fram och bak (över 160 km/h: 280 fram, 260 bak)", "page": 426 },
+        { "label": "Ekotryck", "value": "260 kPa fram och bak, upp till 160 km/h", "page": 426 },
+        { "label": "Hjulbultar", "value": "M14 × 1,5, dras åt med 140 Nm", "page": 322, "handy": "140 Nm" },
+        { "label": "Lägsta däckklass", "value": "Lastindex 92, hastighetsklass H", "page": 424 },
+        { "label": "Godkända däck", "value": "205/60R16, 215/55R16, 205/55R17, 215/50R17, 235/45R17, 235/40R18 och 235/40R19 (19 tum med villkor)", "page": 422 }
+      ]
+    },
+    {
+      "title": "Lampor, batterier och säkringar",
+      "rows": [
+        { "label": "Halvljus", "value": "H7 LL, 55 W (halogen)", "page": 371 },
+        { "label": "Helljus", "value": "H9, 65 W (halogen)", "page": 371 },
+        { "label": "Blinkers", "value": "Fram PY24W, bak PY21W LL", "page": 371 },
+        { "label": "Backljus", "value": "P21W LL", "page": 371 },
+        { "label": "Dimbakljus", "value": "H21W LL", "page": 371 },
+        { "label": "Skyltbelysning", "value": "C5W LL", "page": 371 },
+        { "label": "Startbatteri", "value": "12 V, 70 Ah, 720 A, typ EFB, 278 × 175 × 190 mm (bil med Start/Stop)", "page": 378 },
+        { "label": "Stödbatteri", "value": "12 V, 8 Ah, 120 A, typ AGM, 150 × 90 × 106 mm (bil med Start/Stop)", "page": 378 },
+        { "label": "Nyckelbatteri", "value": "CR2430, 3 V (två stycken i nyckel med PCC)", "page": 164, "handy": "CR2430" },
+        { "label": "Säkringar", "value": "Alla säkringar och var de sitter", "page": 381 }
+      ]
+    },
+    {
+      "title": "Mått och vikter",
+      "rows": [
+        { "label": "Längd × bredd × höjd", "value": "4 635 × 1 865 × 1 484 mm", "page": 403 },
+        { "label": "Bredd med speglar", "value": "2 097 mm, infällda 1 899 mm", "page": 403 },
+        { "label": "Hjulbas", "value": "2 776 mm", "page": 403 },
+        { "label": "Spårvidd", "value": "1 588 mm fram, 1 585 mm bak (16-tumshjul)", "page": 403 },
+        { "label": "Markfrigång", "value": "124 mm", "source": "biluppgifter" },
+        { "label": "Vändcirkel", "value": "11,3 meter", "source": "biluppgifter" },
+        { "label": "Bagagerum", "value": "430 liter, 1 241 liter med fällt baksäte", "source": "biluppgifter" },
+        { "label": "Lastgolv", "value": "978 mm långt, 1 749 mm med fällt baksäte, 1 082 mm brett", "page": 403 },
+        { "label": "Tjänstevikt", "value": "1 680 kg", "source": "biluppgifter" },
+        { "label": "Totalvikt", "value": "2 110 kg, max last 430 kg", "source": "biluppgifter" },
+        { "label": "Taklast", "value": "Max 75 kg, inklusive takräcke och takbox", "page": 404 },
+        { "label": "Släpvagn med broms", "value": "Max 1 300 kg, kultryck max 75 kg", "page": 405 },
+        { "label": "Släpvagn utan broms", "value": "Max 750 kg, kultryck max 50 kg", "page": 406 }
+      ]
+    }
+  ],
+  "sources": {
+    "biluppgifter": { "title": "biluppgifter.se", "url": "https://biluppgifter.se/", "fetched": "2026-12-24" },
+    "carinfo": { "title": "car.info", "url": "https://www.car.info/", "fetched": "2026-12-24" }
+  }
+}

@@ -2,26 +2,28 @@
 // Everything becomes elements with text in them, so nothing in a note or an answer can run.
 import { h, unbroken } from './dom.js';
 
-const INLINE = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|\bs\. ?(\d{1,3})\b|\ue000(\d+)\ue001/g;
+const INLINE = /\*\*(.+?)\*\*|`([^`]+)`|\[([^\]]+)\]\((?:(https?:\/\/[^\s)]+)|del:(\w+))\)|\bs\. ?(\d{1,3})\b|\ue000(\d+)\ue001/g;
 
 /**
- * @param {object} on page(number, text) gives a link for "s. 123", mark(n) gives an element for
- *   a mark that was put in the text with markAt(n)
+ * @param {object} on page(number, text) gives a link for "s. 123", part(id, words) gives one for
+ *   "[words](del:id)" or null if there is no such part, and mark(n) gives an element for a mark
+ *   that was put in the text with markAt(n)
  */
 export function inline(source, on = {}) {
   const text = unbroken(source);
   const out = [];
   let at = 0;
   for (const m of text.matchAll(INLINE)) {
-    const [all, bold, code, name, url, page, mark] = m;
+    const [all, bold, code, name, url, part, page, mark] = m;
     let node = null;
     if (bold) node = h('strong', null, inline(bold, on));
     else if (code) node = h('code', null, code);
     else if (url) node = h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, name);
+    else if (part) node = on.part?.(part, inline(name)) ?? inline(name, on);
     else if (page) node = on.page?.(Number(page), all);
     else if (mark) node = on.mark?.(Number(mark)) ?? '';
     if (node == null) continue;
-    out.push(text.slice(at, m.index), node);
+    out.push(text.slice(at, m.index), ...[node].flat());
     at = m.index + all.length;
   }
   out.push(text.slice(at));
@@ -29,6 +31,9 @@ export function inline(source, on = {}) {
 }
 
 export const markAt = (n) => `\ue000${n}\ue001`;
+
+/** A text that is still being written can end in the middle of a link. Then only its words are shown. */
+export const withoutHalfLink = (text) => text.replace(/\[([^\]\n]*)(\]\(?[^)\s]*)?$/, '$1');
 
 const cells = (line) => line.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
 const BULLET = /^\s*[-*•] +/;

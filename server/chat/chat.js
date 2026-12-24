@@ -1,12 +1,14 @@
 // The chat: answers questions about one car, and nothing else.
 // 1. The gate reads the question and the list of contents. It says no to everything that is not
-//    about the car, and otherwise chooses which sections of the manuals are needed.
-// 2. The answer is written from those sections and the car's own facts, with page references.
+//    about the car, and otherwise chooses which sections of the manuals and which parts of the
+//    car are needed.
+// 2. The answer is written from those and the car's own facts, with references to pages and links
+//    to parts.
 // The key stays here on the server. The page gets the answer as one JSON event per line.
 import Anthropic from '@anthropic-ai/sdk';
 import { snippet } from '../manuals/search.js';
-import { asContent, carDocuments, placeOf, searchOwn, sectionDocuments } from './documents.js';
-import { GATE_SCHEMA, MAX_SECTIONS, answerRules, cannotAnswer, contents, gateQuestion, gateRules, offTopic } from './prompts.js';
+import { asContent, carDocuments, partDocuments, placeOf, searchOwn, sectionDocuments } from './documents.js';
+import { GATE_SCHEMA, MAX_PARTS, MAX_SECTIONS, answerRules, cannotAnswer, contents, gateQuestion, gateRules, offTopic } from './prompts.js';
 
 export const DEFAULT_MODEL = 'claude-opus-5-6';
 
@@ -16,6 +18,8 @@ export const LIMITS = {
   question: 1000, // characters
   answer: 6000, // characters of an earlier answer
   sectionChars: 24_000, // of manual text per question
+  perPart: 5, // hits in the list of parts for each name that the gate gives
+  parts: 50,
   questions: 40, // per ten minutes, so that a mistake cannot empty the account
   window: 10 * 60_000,
 };
@@ -83,7 +87,7 @@ const usageLine = (step, message) => {
   return `chatt ${step}: ${message.model}, in ${u.input_tokens ?? 0} (cache läst ${u.cache_read_input_tokens ?? 0}, skriven ${u.cache_creation_input_tokens ?? 0}), ut ${u.output_tokens ?? 0}`;
 };
 
-/** Step 1. Returns { inScope, sections }. */
+/** Step 1. Returns { inScope, sections, parts }, where parts are names in the gate's own words. */
 export async function gate({ client, model, library, messages, signal, log = console }) {
   const params = {
     model,
@@ -96,10 +100,10 @@ export async function gate({ client, model, library, messages, signal, log = con
   for (let attempt = 1; attempt <= 2; attempt++) {
     const message = await client.beta.messages.create(params, { signal });
     log.log(usageLine('grind', message));
-    if (message.stop_reason === 'refusal') return { inScope: false, sections: [] };
+    if (message.stop_reason === 'refusal') return { inScope: false, sections: [], parts: [] };
     if (message.stop_reason !== 'end_turn') continue; // an unfinished decision is no decision
-    const { in_scope, sections } = JSON.parse(message.content.findLast((b) => b.type === 'text').text);
-    return { inScope: in_scope === true, sections };
+    const { in_scope, sections, parts } = JSON.parse(message.content.findLast((b) => b.type === 'text').text);
+    return { inScope: in_scope === true, sections, parts };
   }
   throw new ChatError(502, 'failed');
 }
@@ -113,10 +117,17 @@ export function pickArticles(library, question, sections) {
   return [...new Set([...chosen, ...found])].filter((a) => (room -= a.text.length) >= 0);
 }
 
+/** The parts that the gate named, and those that earlier answers have links to. */
+export function pickParts({ parts }, messages, names) {
+  const named = names.slice(0, MAX_PARTS).flatMap((name) => parts.find(name, LIMITS.perPart));
+  const linked = messages.filter((m) => m.role === 'assistant').flatMap((m) => [...m.content.matchAll(/\(del:(\w+)\)/g)].map(([, id]) => parts.byId.get(id)));
+  return [...new Set([...named, ...linked])].filter(Boolean).slice(0, LIMITS.parts);
+}
+
 /** Step 2. Sends the answer bit by bit. */
-async function answer({ client, model, library, messages, articles, send, signal, log, today }) {
+async function answer({ client, model, library, messages, articles, parts, send, signal, log, today }) {
   const own = carDocuments(library.car);
-  const documents = [...own, ...sectionDocuments(articles)];
+  const documents = [...own, ...sectionDocuments(articles), ...partDocuments(parts, library.car)];
   const content = documents.map(asContent);
   if (own.length) content[own.length - 1].cache_control = { type: 'ephemeral' }; // the car's own papers are the same every time
   const stream = client.beta.messages.stream({
@@ -132,14 +143,23 @@ async function answer({ client, model, library, messages, articles, send, signal
     ...FALLBACK,
   }, { signal });
 
+  let text = '';
   let places = new Map();
   for await (const event of stream) {
-    if (event.type === 'content_block_start') places = new Map();
-    else if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') send({ type: 'text', text: event.delta.text });
-    else if (event.type === 'content_block_delta' && event.delta.type === 'citations_delta') {
+    if (event.type === 'content_block_start') {
+      text = '';
+      places = new Map();
+    } else if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+      text += event.delta.text;
+      send({ type: 'text', text: event.delta.text });
+    } else if (event.type === 'content_block_delta' && event.delta.type === 'citations_delta') {
       const place = placeOf(event.delta.citation, documents);
       if (place) places.set(JSON.stringify(place), place);
-    } else if (event.type === 'content_block_stop' && places.size) send({ type: 'sources', places: [...places.values()] });
+    } else if (event.type === 'content_block_stop') {
+      // A part that the statement itself links to needs no reference after it.
+      const shown = [...places.values()].filter(({ id }) => !text.includes(`(del:${id})`));
+      if (shown.length) send({ type: 'sources', places: shown });
+    }
   }
   const message = await stream.finalMessage();
   log.log(usageLine('svar', message));
@@ -147,13 +167,17 @@ async function answer({ client, model, library, messages, articles, send, signal
   if (message.stop_reason === 'max_tokens') send({ type: 'text', text: '\n\nSvaret blev för långt och tog slut här. Fråga om en del i taget.' });
 }
 
-/** Without a key: the best hits in the car's papers and manuals, so that the panel is useful anyway. */
+/** Without a key: the best hits in the car's papers, manuals and parts, so that the panel is useful anyway. */
 function searchOnly(library, question, send) {
   const hits = [
     ...searchOwn(library.car, question, 2),
     ...library.search(question, 3).map(({ article: a, stems }) => ({ title: a.title, text: a.text, stems, from: { kind: 'page', book: a.book, page: a.page } })),
   ];
-  send({ type: 'search_only', hits: hits.map(({ title, text, from, stems }) => ({ title, place: from, snippet: snippet(text, stems, 220) })) });
+  send({
+    type: 'search_only',
+    hits: hits.map(({ title, text, from, stems }) => ({ title, place: from, snippet: snippet(text, stems, 220) })),
+    parts: library.parts.find(question, 4, { named: true }).map((entry) => entry.parts[0]),
+  });
 }
 
 /** Runs the work and sends what it says as one JSON event per line. */
@@ -201,11 +225,13 @@ export async function handleChat(request, { env, getLibrary, createClient = newC
     countQuestion();
     const base = { client: createClient(key), model: env.CHAT_MODEL?.trim() || DEFAULT_MODEL, library, messages, signal: stop.signal, log };
     return eventStream(async (send) => {
-      const { inScope, sections } = await gate(base);
+      const { inScope, sections, parts: names } = await gate(base);
       if (!inScope) return send({ type: 'replace', text: offTopic(library.car), offTopic: true });
       const articles = pickArticles(library, question, sections);
-      send({ type: 'reading', sections: articles.map(({ title, book, page }) => ({ title, book, page })) });
-      await answer({ ...base, articles, send, today });
+      const parts = pickParts(library, messages, names);
+      // The page only makes links of parts that it has been told about here.
+      send({ type: 'reading', sections: articles.map(({ title, book, page }) => ({ title, book, page })), parts: parts.flatMap((entry) => entry.parts) });
+      await answer({ ...base, articles, parts, send, today });
     }, options);
   } catch (err) {
     return json(err.status ?? 500, { error: errorCode(err, log) });
