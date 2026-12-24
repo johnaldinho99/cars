@@ -1,4 +1,4 @@
-// Wings, body sides, roof and the windscreen with its wipers.
+// Wings, body sides, roof and the windscreen.
 
 /** Middle of the fuel lid, seen from the side. */
 const FLAP = [2818, 943];
@@ -98,7 +98,7 @@ export function exterior(model, ctx) {
   }
   roofTop.add('antenn', 'Takantenn', { gloss: fin }, { ex: [0, 620, 0], system: 'el', info: 'Haj-fena med antenner för bland annat GPS.' });
 
-  // ================================================================ windscreen area
+  // ================================================================ windscreen
   const screen = model.group('glas', apart.windscreen);
   const screenShape = (x, y, z, s, i, j) => Math.max(L.windscreen(x, y) + G, j - skins.house.nv * 0.985);
   const hc = (f) => (x, y, z, s, i, j) => f(x, y, z, s, i, j * 2);
@@ -113,36 +113,4 @@ export function exterior(model, ctx) {
     if (p[0] < 1202) topEdge.push([p[0] + 9, p[1] - 1, p[2]]);
   }
   screen.add('vindruta_list', 'Gummilist ovanför vindrutan', { rubber: sweep([...topEdge.slice(1).reverse().map(([x, y, z]) => [x, y, -z]), ...topEdge], [[-12, -6], [12, -6], [12, 1], [-12, 1]], { up: [-0.34, 0.94, 0] }) }, { ex: [-60, 560, 0] });
-  const cowlEdge = ctx.hoodRear.map(([x, z]) => [x, skins.hoodY(x, z) - 30, z]).reverse();
-  const foot = [[262, 994, 0], [274, 991, 200], [298, 986, 400], [350, 974, 600], [420, 954, 735]];
-  const mid = cowlEdge.map((p, k) => [lerp(p[0], foot[k][0], 0.5), Math.min(p[1], foot[k][1]) - 16, lerp(p[2], foot[k][2], 0.5)]);
-  const cowlSkin = new kit.Skin(kit.surfaceGrid([cowlEdge, mid, foot], 40, 8), 40, 8, { half: true });
-  const cowl = cowlSkin.cut(() => -1, { edge: 22 });
-  const louvres = [];
-  for (let k = 0; k < 22; k++) louvres.push(mv(rot(box(34, 3, 9, 1), 0, 0, -14), 236 + (k * k) * 0.13, 990 - (k * k) * 0.055, 34 + k * 24));
-  screen.add('torpedkapa', 'Torpedkåpa', { plastic: [cowl, mirror(cowl), both(merge(louvres))] }, { ex: [0, 0, 0], info: 'Leder bort vatten från vindrutan och släpper in luft till kupéfläkten.' });
-
-  // Wipers, parked along the lower edge of the glass. Points are [distance, height].
-  const wiper = (id, name, pivot, tip, root, ex) => {
-    const at = (t, d) => {
-      const { p, n } = house.on(lerp(root[0], tip[0], t), lerp(root[1], tip[1], t));
-      return p.map((v, c) => v + n[c] * d);
-    };
-    const line = (d) => Array.from({ length: 15 }, (_, k) => at(k / 14, d));
-    const hub = house.on(pivot[0], pivot[1]).p.map((v, c) => v + [-34, -4, 0][c]);
-    const centre = at(0.5, 24);
-    const knee = [lerp(hub[0], centre[0], 0.42), lerp(hub[1], centre[1], 0.42) + 16, lerp(hub[2], centre[2], 0.42)];
-    screen.add(id, name, {
-      plastic: [sweep(line(15), [[-9, -2], [-5, 6], [5, 6], [9, -2], [0, -4]], { up: [-0.45, 0.89, 0] }), mv(cyl(14, 18, 'y'), hub[0], hub[1] + 12, hub[2]), mv(box(34, 14, 24, 4), ...at(0.5, 21))],
-      black_steel: sweep([[hub[0], hub[1] + 16, hub[2]], knee, centre], [[-8, -4], [8, -4], [7, 4], [-7, 4]], { smooth: 14, up: [-0.3, 0.95, 0] }),
-      rubber: sweep(line(5), [[-1.8, -4], [1.8, -4], [1.2, 9], [-1.2, 9]], { up: [-0.45, 0.89, 0] }),
-    }, { ex, page: 371, info: 'Torkarbladen byts med torkararmen i serviceläge.' });
-  };
-  wiper('torkare_v', 'Torkararm och blad, förarsidan', [610, 990], [-30, 1032], [640, 1010], [-420, 240, 120]);
-  wiper('torkare_h', 'Torkararm och blad, passagerarsidan', [-40, 1003], [-590, 1012], [-80, 1036], [-420, 240, -120]);
-  screen.add('torkarmotor', 'Torkarmotor med länkage', {
-    alu: [mv(cyl(30, 92, 'x'), 210, 900, 250), mv(box(72, 46, 80, 8), 262, 905, 250)],
-    black_steel: [rod([262, 926, 250], [246, 944, 560], 8), rod([262, 926, 250], [214, 958, -60], 8), sweep([[230, 936, -80], [250, 922, 250], [262, 928, 580]], rrect(26, 18, 6), { smooth: 10 })],
-    steel: [mv(cyl(8, 60, 'y'), 246, 956, 590), mv(cyl(8, 60, 'y'), 205, 976, -50)],
-  }, { ex: [-420, -260, 0], system: 'el', page: 95 });
 }

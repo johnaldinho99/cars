@@ -68,12 +68,7 @@ export function front(model, ctx) {
     steel: [mv(extrude([[0, 0], [120, 18], [170, 60], [150, 74], [100, 44], [0, 24]], 5, { r: 6 }), 176, 866, 690), mv(cyl(7, 26, 'z'), 320, 926, 690), mv(box(80, 5, 34, 1), 221, 874, 700)],
   }, { ex: [0, 0, 150] });
   lid.pair('motorhuv_gasfjader', 'Gasfjäder, motorhuv', { black_steel: rod([120, 780, 706], [-150, 838, 680], 9), steel: [rod([-150, 838, 680], [-300, 862, 662], 4), mv(ball(8), -300, 862, 662), mv(ball(8), 120, 780, 706)] }, { ex: [0, 0, 320] });
-  lid.add('motorhuv_las', 'Huvlås', {
-    steel: [mv(box(52, 60, 70, 4), -836, 716, 0), rod([-836, 746, -18], [-836, 746, 18], 5)],
-    black_steel: [mv(extrude([[0, 0], [60, 0], [74, 30], [60, 34], [48, 14], [0, 14]], 6, { r: 4 }), -870, 742, 46)],
-  }, { ex: [-150, 150, 0], page: 355, info: 'Lås med säkerhetsspärr, som hindrar att huven flyger upp om låset skulle släppa.' });
   lid.pair('spolmunstycke', 'Spolarmunstycke, vindruta', { plastic: [mv(box(26, 10, 30, 3), 120, skins.hoodY(120, 262) + 1, 262), mv(cyl(5, 26, 'y'), 120, skins.hoodY(120, 262) - 14, 262)] }, { ex: [60, 800, 40], system: 'el', page: 95 });
-  lid.add('huvtatning', 'Tätningslist mot torpedväggen', { rubber: pipe([[215, 978, -650], [168, 1002, -400], [140, 1012, 0], [168, 1002, 400], [215, 978, 650]], 9, { smooth: 40 }) }, { ex: [250, 0, 0] });
 
   // ================================================================ bumper
   const nose = model.group('kaross', apart.frontEnd);

@@ -4,7 +4,9 @@ import { APART } from './layout.js';
 import { createSkins } from './skins.js';
 import { createLines } from './lines.js';
 import { front } from './front.js';
+import { carrier } from './carrier.js';
 import { exterior } from './exterior.js';
+import { cowl } from './cowl.js';
 import { rear } from './rear.js';
 import { doors } from './doors.js';
 import { lights } from './lights.js';
@@ -13,6 +15,8 @@ import { wheels } from './wheels.js';
 import { chassis } from './chassis.js';
 import { underbody } from './underbody.js';
 import { engine } from './engine.js';
+import { turbo } from './turbo.js';
+import { cover } from './cover.js';
 import { drivetrain } from './drivetrain.js';
 import { cooling } from './cooling.js';
 import { interior } from './interior.js';
@@ -22,7 +26,7 @@ import { towbar } from './towbar.js';
 import { rack } from './rack.js';
 import { roofbox } from './roofbox.js';
 
-const STEPS = [front, exterior, rear, doors, lights, structure, wheels, chassis, underbody, engine, drivetrain, cooling, interior, electrics, safety, towbar, rack, roofbox];
+const STEPS = [front, carrier, exterior, cowl, rear, doors, lights, structure, wheels, chassis, underbody, engine, turbo, cover, drivetrain, cooling, interior, electrics, safety, towbar, rack, roofbox];
 
 /**
  * @param {object} kit the shared 3D kit

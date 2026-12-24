@@ -3,7 +3,7 @@
 export function chassis(model, ctx) {
   const { apart } = ctx;
   const { kit } = ctx;
-  const { mv, rot, box, cyl, ring, lathe, extrude, disc, rrect, sweep, loft, pipe, rod, coil, bellows, bolts, ball, both, aim, atX, atY } = kit;
+  const { mv, rot, box, cyl, ring, lathe, extrude, disc, rrect, sweep, loft, pipe, rod, coil, bellows, bolts, ball, both, aim, atX, atY, around } = kit;
   const { FRONT, REAR } = ctx.axles;
 
   // ================================================================ front
@@ -94,20 +94,21 @@ export function chassis(model, ctx) {
 
   // ================================================================ brake hydraulics
   const hy = model.group('bromsar', apart.brakeServo);
+  const BZ = 215; // to the right of the battery box
   hy.add('bromsservo', 'Bromsservo', {
     // Two pressed halves, folded together at the rim.
-    black_steel: [mv(lathe([[0, -44], [40, -44], [48, -38], [70, -36], [80, -30], [112, -22], [123, 2], [123, 14], [112, 38], [84, 44], [74, 50], [50, 52], [0, 52]], { axis: 'x', seg: 48 }), 286, 760, 355), mv(ring(128, 118, 9, 'x', { seg: 48 }), 294, 760, 355)],
-    steel: [mv(cyl(6, 90, 'x'), 356, 760, 355), bolts([[338, 800, 315], [338, 800, 395], [338, 720, 315], [338, 720, 395]], 8, 24, '+x')],
-    plastic: [mv(cyl(9, 26, 'x'), 246, 824, 330), mv(ring(14, 8, 6, 'x'), 258, 824, 330)],
+    black_steel: [mv(lathe([[0, -44], [40, -44], [48, -38], [70, -36], [80, -30], [112, -22], [123, 2], [123, 14], [112, 38], [84, 44], [74, 50], [50, 52], [0, 52]], { axis: 'x', seg: 48 }), 286, 760, BZ), mv(ring(128, 118, 9, 'x', { seg: 48 }), 294, 760, BZ)],
+    steel: [mv(cyl(6, 90, 'x'), 356, 760, BZ), bolts([[338, 800, BZ - 40], [338, 800, BZ + 40], [338, 720, BZ - 40], [338, 720, BZ + 40]], 8, 24, '+x')],
+    plastic: [mv(cyl(9, 26, 'x'), 246, 824, BZ - 25), mv(ring(14, 8, 6, 'x'), 258, 824, BZ - 25)],
   }, { ex: [0, 0, 0], info: 'Använder undertryck från vakuumpumpen för att förstärka kraften från bromspedalen.' });
-  hy.add('huvudcylinder', 'Huvudbromscylinder', { alu: [mv(cyl(19, 160, 'x'), 166, 764, 355), mv(box(60, 26, 60, 5), 214, 764, 355)], steel: [mv(cyl(5, 16, 'z'), 196, 764, 380), mv(cyl(5, 16, 'z'), 136, 764, 380)] }, { ex: [-210, 0, 0], info: 'Delar upp bromstrycket i två separata kretsar.' });
-  hy.add('bromsvatskebehallare', 'Behållare för broms- och kopplingsvätska', { tank: mv(loft([atY(0, rrect(130, 62, 12)), atY(30, rrect(150, 78, 14)), atY(72, rrect(150, 78, 14)), atY(84, rrect(120, 60, 12))]), 172, 798, 355), black_steel: [mv(cyl(26, 20, 'y', { seg: 20 }), 150, 892, 355)] }, { ex: [-210, 190, 0], page: 362, info: 'Kvalitet DOT 4, cirka 0,6 liter. Nivån ska ligga mellan MIN och MAX.' });
+  hy.add('huvudcylinder', 'Huvudbromscylinder', { alu: [mv(cyl(19, 160, 'x'), 166, 764, BZ), mv(box(60, 26, 60, 5), 214, 764, BZ)], steel: [mv(cyl(5, 16, 'z'), 196, 764, BZ + 25), mv(cyl(5, 16, 'z'), 136, 764, BZ + 25)] }, { ex: [-210, 0, 0], info: 'Delar upp bromstrycket i två separata kretsar.' });
+  hy.add('bromsvatskebehallare', 'Behållare för broms- och kopplingsvätska', { tank: mv(loft([atY(0, rrect(130, 62, 12)), atY(30, rrect(150, 78, 14)), atY(66, rrect(150, 78, 14)), atY(78, rrect(120, 60, 12))]), 128, 798, BZ - 14), black_steel: [mv(cyl(27, 18, 'y', { seg: 24 }), 96, 886, BZ - 20), around(mv(box(3, 14, 4, 1), 27, 0, 0), 18, 'y').translate(96, 886, BZ - 20)] }, { ex: [-210, 190, 0], page: 362, info: 'Nås under det runda locket i torpedplåten. Kvalitet DOT 4, cirka 0,6 liter. Nivån ska ligga mellan MIN och MAX.' });
   hy.add('abs_enhet', 'ABS- och antisladdenhet', { alu: mv(box(96, 92, 100, 4), -300, 588, 500), plastic: mv(box(44, 92, 108, 5), -372, 588, 500), black_steel: mv(cyl(26, 74, 'x'), -214, 584, 500), steel: [0, 1, 2, 3, 4, 5].map((k) => mv(cyl(5, 14, 'y'), -332 + (k % 3) * 28, 640, 480 + (k > 2 ? 34 : 0))) }, { ex: [-420, -60, 180], system: 'el', info: 'Reglerar trycket till varje hjul när ABS eller antisladd griper in.', page: 294 });
   const lines = [
-    pipe([[-332, 650, 480], [-300, 700, 470], [-100, 706, 470], [120, 742, 410], [136, 772, 384]], 2.4),
-    pipe([[-304, 650, 480], [-280, 690, 462], [-90, 696, 462], [180, 742, 410], [196, 772, 384]], 2.4),
+    pipe([[-332, 650, 480], [-300, 652, 420], [-190, 652, 262], [30, 680, 250], [120, 740, 246], [136, 764, 246]], 2.4),
+    pipe([[-304, 650, 480], [-270, 652, 420], [-180, 652, 270], [40, 676, 258], [176, 740, 250], [196, 764, 246]], 2.4),
     pipe([[-276, 650, 480], [-240, 650, 470], [-140, 560, 500], [-90, 520, 530]], 2.4),
-    pipe([[-332, 650, 514], [-420, 690, 480], [-560, 690, 300], [-570, 690, -300], [-420, 660, -500], [-140, 560, -500], [-90, 520, -530]], 2.4, { smooth: 50 }),
+    pipe([[-332, 650, 514], [-250, 640, 524], [-120, 600, 520], [120, 570, 470], [286, 590, 380], [306, 590, 120], [306, 590, -300], [200, 570, -440], [-20, 540, -500], [-90, 520, -530]], 2.4, { smooth: 60 }),
     pipe([[-304, 650, 514], [-240, 640, 512], [60, 560, 480], [330, 380, 410], [470, 224, 380], [560, 196, 368], [900, 188, 362], [1300, 186, 360], [1700, 188, 360], [1880, 194, 362], [1980, 214, 372], [2200, 300, 420], [2560, 416, 470], [2780, 430, 520]], 2.4, { smooth: 70 }),
     pipe([[-276, 650, 514], [-230, 630, 506], [60, 546, 474], [330, 366, 404], [470, 216, 368], [560, 188, 354], [900, 182, 348], [1300, 180, 346], [1700, 182, 346], [1880, 188, 346], [1970, 208, 338], [2160, 290, 300], [2540, 420, 200], [2560, 430, -300], [2620, 426, -460], [2780, 430, -520]], 2.4, { smooth: 80 }),
   ];

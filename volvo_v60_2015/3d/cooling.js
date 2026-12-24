@@ -3,7 +3,7 @@
 export function cooling(model, ctx) {
   const { apart } = ctx;
   const { kit } = ctx;
-  const { mv, rot, box, cyl, ring, extrude, disc, rrect, sweep, loft, pipe, rod, core, around, aim, atY, both, bellows } = kit;
+  const { mv, rot, box, cyl, ring, lathe, extrude, disc, rrect, fillet, evenly, lerp, sweep, loft, pipe, hoseClamp, rod, core, around, aim, atY, both } = kit;
   const { X } = ctx.engine;
 
   // ================================================================ cooler package, from the front
@@ -26,24 +26,33 @@ export function cooling(model, ctx) {
 
   // ---- hoses and tank
   const h = model.group('kylning', apart.hoses);
-  h.add('kylarslang_ovre', 'Kylarslang, övre', { rubber: pipe([[-600, 694, 330], [-540, 712, 326], [-440, 700, 240], [-330, 660, 150], [-200, 690, 104], [X + 12, 704, 84]], 20, { smooth: 40, radial: 14 }), zinc: aim(ring(23, 20, 9, 'y'), [-592, 696, 330], [-540, 712, 326]) }, { ex: [-420, 260, 330], info: 'Leder varm kylvätska från motorn till kylaren.' });
-  h.add('kylarslang_undre', 'Kylarslang, undre', { rubber: pipe([[-600, 326, -330], [-540, 318, -350], [-440, 330, -430], [-360, 420, -470], [-300, 500, -400], [X - 92, 528, -372]], 20, { smooth: 40, radial: 14 }) }, { ex: [-420, -300, -260], info: 'Leder tillbaka kyld vätska till vattenpumpen.' });
-  h.add('expansionskarl', 'Expansionskärl', { tank: mv(loft([[0, 0.8], [16, 1], [60, 1], [96, 0.96], [112, 0.76]].map(([y, s]) => atY(y, rrect(126 * s, 150 * s, 28)))), 222, 782, -520), black_steel: mv(cyl(30, 24, 'y', { seg: 28 }), 222, 906, -540), blue: mv(ring(31, 29, 5, 'y'), 222, 912, -540) }, { ex: [560, 260, -420], page: 361, info: 'Kontrollera nivån när motorn är kall. Öppna aldrig locket på en varm motor.' });
-  h.add('expansionsslangar', 'Slangar till expansionskärlet', { rubber: [pipe([[222, 790, -470], [160, 720, -430], [40, 640, -420], [-120, 560, -420], [X - 60, 528, -400]], 9, { smooth: 40 }), pipe([[190, 866, -470], [80, 830, -450], [-300, 780, -440], [-560, 730, -360], [-650, 716, -326]], 5, { smooth: 40 })] }, { ex: [300, 190, -330] });
+  h.add('kylarslang_ovre', 'Kylarslang, övre', { rubber: pipe([[-600, 694, 330], [-556, 690, 334], [-500, 668, 318], [-440, 666, 290], [-380, 674, 240], [-300, 690, 160], [X - 12, 700, 84]], 19, { smooth: 40, radial: 14 }), zinc: [hoseClamp([-588, 693, 331], [-556, 690, 334], 20), hoseClamp([-212, 698, 100], [-300, 690, 160], 20)] }, { ex: [-420, 260, 330], info: 'Leder varm kylvätska från motorn till kylaren.' });
+  h.add('kylarslang_undre', 'Kylarslang, undre', { rubber: pipe([[-600, 326, -330], [-548, 326, -318], [-470, 350, -270], [-414, 420, -226], [-350, 508, -228], [-292, 530, -262], [X - 92, 528, -318]], 19, { smooth: 40, radial: 14 }), steel: mv(cyl(17, 56, 'z'), X - 92, 528, -344), zinc: hoseClamp([-586, 326, -328], [-548, 326, -318], 20) }, { ex: [-420, -300, -260], info: 'Leder tillbaka kyld vätska till vattenpumpen.' });
+  // The tank: dark upper half with ribs, green lower half, and a seam that slopes down to the front.
+  const plan = evenly(fillet([[-106, -592, 20], [-128, -568, 20], [-172, -572, 24], [-206, -598, 30], [-262, -606, 30], [-300, -626, 26], [-316, -664, 30], [-296, -704, 24], [-200, -714, 40], [-128, -708, 24], [-104, -676, 24]]), 8, true);
+  const shape = (inset, y) => plan.map(([x, z]) => {
+    const [ax, az] = x > -170 ? [-160, -636] : [-236, -658];
+    const d = Math.hypot(x - ax, z - az);
+    return [x + ((ax - x) / d) * inset, typeof y === 'function' ? y(x, z) : y, z + ((az - z) / d) * inset];
+  });
+  const seam = (x) => 822 + 0.33 * (x + 110);
+  const upper = (x) => 846 - 0.0026 * Math.max(0, -170 - x) ** 2;
+  const cage = [[[-296, -668], [-240, -664], [-180, -668], [-122, -664]], [[-250, -612], [-240, -660], [-246, -708]], [[-196, -604], [-186, -660], [-190, -710]]].map((line) => sweep(line.map(([x, z]) => [x, upper(x) + 1, z]), [[-2.4, -3], [2.4, -3], [1.4, 2.4], [-1.4, 2.4]], { smooth: 16 }));
+  h.add('expansionskarl', 'Expansionskärl', {
+    coolant: loft([shape(26, 652), shape(18, 660), shape(8, 720), shape(3, (x) => seam(x) - 14), shape(2, (x) => seam(x) - 3)]),
+    plastic: [
+      loft([shape(1, (x) => seam(x) - 3), shape(-2.5, (x) => seam(x) - 2), shape(-2.5, (x) => seam(x) + 3), shape(3, (x) => seam(x) + 4), shape(7, (x) => lerp(seam(x), upper(x), 0.6)), shape(16, (x) => upper(x) - 4), shape(30, upper)], { crease: 26 }), cage,
+      mv(cyl(25, 16, 'y'), -157, 842, -605), mv(lathe([[0, 0], [28, 0], [29.5, 3], [29.5, 14], [26.5, 18], [0, 18]], { seg: 36 }), -157, 845, -605), around(mv(box(3, 13, 3.4, 0.8), 29.6, 0, 0), 24, 'y').translate(-157, 853, -605),
+      aim(mv(cyl(6, 26, 'y'), 0, 10, 0), [-304, 786, -622], [-326, 794, -616]), aim(mv(cyl(6, 26, 'y'), 0, 10, 0), [-314, 786, -652], [-338, 794, -650]),
+    ],
+    white: mv(cyl(23.5, 1.6, 'y', { seg: 36, bevel: 0.3 }), -157, 863.4, -605), yellow: mv(ring(26, 23.5, 1.4, 'y', { seg: 36 }), -157, 863.2, -605),
+  }, { ex: [-120, 260, -420], page: 361, info: 'Till höger i motorrummet. Kontrollera nivån när motorn är kall. Öppna aldrig locket på en varm motor.' });
+  h.add('expansionsslangar', 'Slangar till expansionskärlet', { rubber: [
+    pipe([[-160, 660, -640], [-190, 620, -600], [-240, 590, -540], [-270, 560, -470], [X - 92, 540, -380]], 11, { smooth: 40 }),
+    pipe([[-320, 792, -617], [-346, 786, -618], [-364, 742, -628], [-386, 700, -622], [-440, 690, -560], [-540, 706, -420], [-640, 700, -330]], 5, { smooth: 60 }),
+    pipe([[-330, 791, -651], [-354, 784, -652], [-380, 740, -648], [-410, 690, -620], [-420, 640, -540], [-330, 610, -430], [-262, 640, -300]], 5, { smooth: 60 }),
+  ] }, { ex: [-60, 190, -330] });
   h.add('varmeslangar', 'Slangar till kupévärmaren', { rubber: [pipe([[X + 104, 660, -8], [40, 690, 30], [180, 730, 60], [330, 700, -30], [390, 700, -36]], 10, { smooth: 40 }), pipe([[X + 60, 640, -30], [30, 640, 60], [190, 690, 90], [330, 676, -52], [390, 680, -56]], 10, { smooth: 40 })] }, { ex: [420, 160, 130], system: 'klimat' });
-
-  // ================================================================ intake air
-  const a = model.group('motor', apart.intake);
-  const filterBox = (y, s) => atY(y, [[-560, 262], [-300, 250], [-286, 300], [-286, 470], [-330, 500], [-560, 500], [-586, 440], [-586, 310]].map(([x, z]) => [-430 + (x + 430) * s, 380 + (z - 380) * s]));
-  a.add('luftfilterhus_nedre', 'Luftfilterhus, nedre', { plastic: loft([filterBox(650, 0.8), filterBox(664, 0.88), filterBox(740, 1), filterBox(752, 1.03), filterBox(758, 1.03)]) }, { ex: [-160, -60, 160], page: 356 });
-  const pleats = Array.from({ length: 26 }, (_, i) => mv(rot(box(3, 34, 210, 0.5), 0, 0, i % 2 ? 9 : -9), -548 + i * 9.6, 770, 380));
-  a.add('luftfilter', 'Luftfilter', { orange: mv(extrude(rrect(270, 234, 16), 10, { axis: 'y', holes: [rrect(246, 206, 10)] }), -430, 762, 380), white: pleats }, { ex: [-160, 90, 160], info: 'Stoppar damm innan luften når turbon. Byts enligt serviceprogrammet.' });
-  a.add('luftfilterhus_ovre', 'Luftfilterhus, övre', { plastic: [loft([filterBox(790, 1.03), filterBox(797, 1.03), filterBox(800, 0.99), filterBox(838, 0.9), filterBox(848, 0.8)]), pipe([[-430, 808, 268], [-404, 816, 238], [-372, 819, 218]], 36, { smooth: 10, radial: 18 })] }, { ex: [-160, 240, 160] });
-  a.add('luftmassamatare', 'Luftmassemätare', { plastic: [aim(cyl(40, 70, 'y', { seg: 28 }), [-346, 820, 206], [-300, 822, 190]), mv(box(34, 30, 28, 4), -350, 866, 208)] }, { ex: [60, 260, 120], system: 'el', info: 'Mäter hur mycket luft motorn suger in, så att rätt mängd diesel sprutas in.' });
-  a.add('insugsslang', 'Insugsslang till turbon', { rubber: [pipe([[-316, 822, 196], [-220, 828, 166], [-110, 826, 136], [-14, 810, 84], [40, 760, 10], [44, 700, -70], [26, 654, -112], [21, 650, -130]], 33, { smooth: 60, radial: 18 }), aim(bellows(41, 41, 70, 5), [-240, 827, 172], [-176, 828, 154])] }, { ex: [240, 240, 60] });
-  a.add('luftintagsror', 'Luftintag vid fronten', { plastic: sweep([[-740, 730, 260], [-690, 744, 290], [-600, 746, 340], [-560, 722, 380]], rrect(120, 34, 14), { smooth: 18 }) }, { ex: [-420, 160, 130] });
-  a.add('laddluftror_varm', 'Laddluftrör från turbon', { black_steel: pipe([[65, 730, -176], [70, 768, -200], [40, 780, -300], [-60, 700, -430], [-260, 560, -520], [-480, 520, -470], [-620, 520, -390], [-700, 520, -366]], 24, { smooth: 80, radial: 16 }), rubber: aim(cyl(28, 60, 'y', { seg: 24 }), [68, 748, -188], [70, 772, -206]) }, { ex: [-60, -420, -760], info: 'Leder den varma luften från turbon till laddluftkylaren.' });
-  a.add('laddluftror_kall', 'Laddluftrör till motorn', { rubber: pipe([[-700, 330, 366], [-640, 330, 390], [-560, 400, 380], [-500, 560, 250], [-440, 700, 120], [-360, 752, 40], [-327, 752, -4]], 25, { smooth: 70, radial: 16 }) }, { ex: [-420, -330, 60], info: 'Leder den kylda luften in i motorn.' });
 
   // ================================================================ heater and air conditioning unit
   const c = model.group('klimat', apart.climate);

@@ -3,7 +3,7 @@
 export function lights(model, ctx) {
   const { apart } = ctx;
   const { kit, skins, lines: L } = ctx;
-  const { mv, box, cyl, lathe, ball, sweep, frameOn, polygon, stick, lerp } = kit;
+  const { mv, rot, box, cyl, lathe, ball, sweep, frameOn, polygon, stick, lerp } = kit;
   const { lower, house } = skins;
   const { G } = L;
   const front = (x) => x + 150;
@@ -22,6 +22,8 @@ export function lights(model, ctx) {
   h.add('stralkastare_hus', 'Strålkastare, hus', {
     plastic: [lowerC.cut(lamp(-6), { inset: 24, edge: 130, edgeLean: 10, face: false }), lowerC.cut(lamp(-10), { inset: 152, edge: 0 })],
     grey: [stick(mv(box(120, 80, 40, 8), 0, 0, -20), lower.on(840, 660, 150)), stick(cyl(38, 30, 'z'), lower.on(670, 632, 160))],
+    // The label on top of the housing, which shows when the bonnet is open.
+    white: mv(rot(box(66, 1, 44, 0.3), 0, 36, 5), -466, 762, 716),
     // A seal behind the gap to the bumper and the wing, which keeps the engine bay out of sight.
     rubber: frameOn(onLower, L.lamp.points, { width: 13, grow: 6, lift: -27, depth: 32 }),
   }, { ex: [140, 0, 0], page: 365 });
