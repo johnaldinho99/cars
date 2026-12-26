@@ -5,16 +5,25 @@
 /** From the middle of the car and out: the top of the seal, the crease of the panel, its edge at the glass. */
 const SEAL = [[0, 4, 956], [100, 2, 957], [200, -7, 958], [280, -12, 958], [350, -21, 957], [420, -50, 955], [500, -82, 946], [600, -90, 910], [700, -100, 878], [800, -110, 838]];
 const CREASE = [[0, 179, 952], [200, 185, 950], [400, 207, 946], [500, 235, 939], [600, 265, 932], [740, 330, 924]];
-const FOOT = [[0, 262, 994], [200, 274, 991], [400, 298, 986], [600, 350, 974], [740, 422, 953]];
+const FOOT = [[0, 257, 975], [130, 262, 974], [280, 273, 973], [440, 304, 971], [560, 354, 966], [650, 388, 966], [740, 424, 966]];
 const WIDTH = 736;
+/** The outer edge of the soft flap that fills the corner between the panel, the wing and the pillar. */
+const FLAP = [[232, 866, 797], [262, 889, 791], [300, 919, 783], [335, 945, 781], [365, 958, 781], [392, 967, 779], [412, 972, 768], [426, 973, 752]];
 
 /** The middle of the round lid above the brake fluid, and the sides of the lid over the battery. */
 const CAP = [96, 195];
 const LID = [265, 505];
 
+/** The ends of the wipers' shafts, which stand at right angles to the glass. */
+const PIVOTS = [[269, 946, 677], [202, 976, 116]];
+const SHAFT = [-0.45, 0.893, 0];
+const minus = (a, b) => a.map((v, c) => v - b[c]);
+const dot = (a, b) => a.reduce((sum, v, c) => sum + v * b[c], 0);
+const unit = (a) => a.map((v) => v / Math.hypot(...a));
+
 export function cowl(model, ctx) {
   const { apart, kit, skins } = ctx;
-  const { both, mirror, merge, polygon, monotone, mv, rot, box, cyl, ring, disc, extrude, frameOn, rrect, loft, sweep, rod, skinFrom, lerp, smoothstep } = kit;
+  const { both, polygon, monotone, mv, rot, box, cyl, disc, extrude, frameOn, rrect, loft, sweep, rod, skinFrom, lerp, smoothstep } = kit;
   const { house } = skins;
   const screen = model.group('glas', apart.windscreen);
   const line = (rows) => [1, 2].map((c) => monotone(rows.map((r) => [r[0], r[c]])));
@@ -45,6 +54,14 @@ export function cowl(model, ctx) {
     plastic: [
       flat.cut((x, y, z) => Math.max(-grille(x, Math.abs(z)), 1.2 - beside(z), 53 - Math.hypot(x - CAP[0], z - CAP[1])), { edge: 16 }),
       slope.cut(() => -1, { edge: 12 }),
+      // The flaps at the ends are hollow in the middle and turn up along the wings.
+      both(loft(FLAP.map(([x, y, z]) => {
+        const v = Math.min(1, (x - creaseX(WIDTH)) / (footX(WIDTH) - creaseX(WIDTH)));
+        const inner = [x, v < 0 ? top(x, WIDTH) : lerp(creaseY(WIDTH), footY(WIDTH), v ** 1.25), WIDTH - 2];
+        return [[0, 1.5], [0.12, 1], [0.45, -5], [0.8, -2], [0.95, 3], [1, 9]].map(([t, up]) => inner.map((p, c) => lerp(p, [x, y, z][c], t) + (c === 1 ? up : 0)));
+      }), { closed: false, crease: 40 })),
+      // Collars round the shafts of the wipers.
+      PIVOTS.map((p) => kit.aim(cyl(17, 18, 'y', { r2: 14.5, seg: 32 }), p.map((v, c) => v - SHAFT[c] * 19), p)),
     ],
     rubber: sweep(Array.from({ length: 41 }, (_, k) => {
       const z = lerp(-WIDTH, WIDTH, k / 40);
@@ -95,38 +112,40 @@ export function cowl(model, ctx) {
   screen.add('huvtatning', 'Tätningslist mot motorhuven', { rubber: [sweep(path, profile, { crease: 28 }), both(end)] }, { ex: [-60, 420, 0], info: 'Huven stänger mot listen, så att avgaser och värme från motorn inte når luftintaget till kupén.' });
 
   // ================================================================ wipers, parked along the lower edge of the glass
-  /** A point above the glass, at a distance z from the middle of the car and a height y. */
-  const above = (z, y, d) => {
-    let [a, b] = [0, 1200];
-    for (let i = 0; i < 24; i++) {
-      const s = (a + b) / 2;
-      if (house.on(s, y).p[2] < Math.abs(z)) a = s;
-      else b = s;
-    }
-    const { p, n } = house.on(z < 0 ? -a : a, y);
-    return p.map((v, c) => v + n[c] * d);
-  };
-  const wiper = (id, name, { pivot, hinge, arm, blade }) => {
+  /** A point d mm above a place on the glass, given as [distance from the middle, height]. */
+  const above = ([s, y], d) => house.on(s, y, -d).p;
+  const wiper = (id, name, { pivot, hinge, via = [], arm, blade }) => {
     const n = 18;
     const edge = monotone(blade);
     const at = (t, d) => {
-      const z = lerp(blade[0][0], blade.at(-1)[0], t);
-      return above(z, edge(z), d);
+      const s = lerp(blade[0][0], blade.at(-1)[0], t);
+      return above([s, edge(s)], d);
     };
     const row = (d) => Array.from({ length: n + 1 }, (_, k) => at(k / n, d));
-    const joint = at(0.5, 20);
-    // The cover over the shaft narrows towards the hinge.
+    // The arm lies close to the glass. Its cover narrows from the hinge to the waist.
+    const line = [...via, ...arm.map((q) => above(q, 23))];
     const dir = [0, 1, 2].map((c) => hinge[c] - pivot[c]);
     const along = (k, lift) => [0, 1, 2].map((c) => pivot[c] + dir[c] * k + (c === 1 ? lift : 0));
+    // The cover over the shaft is round at that end and narrows towards the hinge.
+    const long = Math.hypot(...dir);
+    const upWay = unit(minus(SHAFT, dir.map((v) => (v * dot(SHAFT, dir)) / long ** 2)));
+    const across = [1, 2, 0].map((a, c) => (upWay[a] * dir[(c + 2) % 3] - upWay[(c + 2) % 3] * dir[a]) / long);
+    const lift = kit.spline([[-0.2, 1], [0, 3], [0.35, 6], [0.75, 6], [1, 3], [1.1, 0]]);
+    const onCover = (d, p, q) => along(d / long, lift(d / long)).map((v, c) => v + across[c] * p + upWay[c] * q);
+    const cover = (less, outline) => loft([-19.6, -18.5, -16, -12, -6, 0, 20, 45, 70, 95, 115, long, long * 1.09].map((d) => {
+      const w = (d < 0 ? Math.sqrt(20 ** 2 - d ** 2) : lerp(20, 13.5, d / long)) - Math.min(less, d < -18 ? 1 : less);
+      return outline.map(([p, q]) => onCover(d + (d < 0 ? (less * -d) / 20 : 0), p * w, q));
+    }), { crease: 40 });
     screen.add(id, name, {
       plastic: [
         sweep(row(14), [[-9, -2], [-4, 6], [4, 6], [9, -2], [0, -4]], { up: [-0.45, 0.89, 0], scale: (t) => 0.55 + 0.45 * smoothstep(0, 0.12, Math.min(t, 1 - t)) }),
-        sweep([along(-0.12, 0), along(0, 4), along(0.35, 6), along(0.75, 6), along(1, 3), along(1.1, 0)], [[-15, -9], [15, -9], [13, 5], [6, 9], [-6, 9], [-13, 5]], { smooth: 12, scale: (t) => lerp(1.15, 0.62, t), crease: 50 }),
-        mv(cyl(15, 7, 'y'), pivot[0], pivot[1] + 12, pivot[2]),
-        aimed(box(26, 16, 74, 5), at(0.5, 17), at(0.56, 17)),
+        cover(0, [[-1, -2], [1, -2], [1, 4], [0.86, 7.5], [0.5, 8.6], [-0.5, 8.6], [-0.86, 7.5], [-1, 4]]),
+        kit.aim(cyl(15.5, 3.4, 'y', { seg: 40, bevel: 1.2 }), onCover(0, 0, 9.4), onCover(0, 0, 14)),
+        sweep([along(1.06, 2), ...line.slice(0, 2)], [[-13, -9], [13, -9], [12, 4], [6, 7], [-6, 7], [-12, 4]], { smooth: 14, up: [-0.45, 0.89, 0], scale: (t) => lerp(1, 0.55, t), crease: 50 }),
+        aimed(box(24, 13, 70, 4), at(0.5, 17), at(0.56, 17)),
       ],
-      black_steel: sweep([along(1, 2), ...arm, joint], [[-6.5, -2.4], [6.5, -2.4], [5.5, 2.4], [-5.5, 2.4]], { smooth: 22, up: [-0.3, 0.95, 0] }),
-      satin: aimed(box(20, 7, 30, 2), at(0.5, 27), at(0.56, 27)),
+      black_steel: [sweep(line.slice(1), [[-6.5, -2.4], [6.5, -2.4], [5.5, 2.4], [-5.5, 2.4]], { smooth: 22, up: [-0.45, 0.89, 0] }), cover(2.4, [[-1, -10], [1, -10], [1, -1], [-1, -1]])],
+      silver: aimed(box(17, 5, 38, 2), at(0.5, 26), at(0.56, 26)),
       rubber: sweep(row(4), [[-1.8, -4], [1.8, -4], [1.2, 9], [-1.2, 9]], { up: [-0.45, 0.89, 0] }),
     }, { ex: [-420, 240, pivot[2] > 400 ? 120 : -120], page: 371, info: 'Torkarbladen byts med torkararmen i serviceläge.' });
   };
@@ -134,11 +153,11 @@ export function cowl(model, ctx) {
   function aimed(g, p, q) {
     return kit.aim(rot(g, 90), p, q);
   }
-  wiper('torkare_v', 'Torkararm och blad, förarsidan', { pivot: [269, 946, 677], hinge: [262, 985, 549], arm: [[282, 1002, 420], [288, 1017, 270]], blade: [[-222, 994], [-34, 1003], [101, 1008], [283, 1006], [424, 997]] });
-  wiper('torkare_h', 'Torkararm och blad, passagerarsidan', { pivot: [202, 976, 116], hinge: [206, 996, -13], arm: [[252, 999, -190], [270, 1004, -280], [312, 1022, -380]], blade: [[-738, 1027], [-677, 1031], [-548, 1029], [-431, 1006], [-326, 990]] });
+  wiper('torkare_v', 'Torkararm och blad, förarsidan', { pivot: PIVOTS[0], hinge: [262, 985, 549], arm: [[450, 961], [355, 977], [280, 987], [191, 993], [96, 997]], blade: [[-231, 982], [-152, 987], [-40, 990], [63, 992], [192, 993], [282, 991], [366, 989], [399, 986]] });
+  wiper('torkare_h', 'Torkararm och blad, passagerarsidan', { pivot: PIVOTS[1], hinge: [206, 996, -13], via: [[232, 993, -110], [250, 990, -190]], arm: [[-288, 974], [-349, 988], [-412, 999], [-470, 1005]], blade: [[-672, 1026], [-640, 1023], [-562, 1013], [-485, 1006], [-415, 999], [-351, 987], [-290, 974], [-266, 969]] });
   screen.add('torkarmotor', 'Torkarmotor med länkage', {
     alu: [mv(cyl(30, 84, 'x'), 236, 876, -14), mv(box(58, 40, 74, 8), 292, 880, -14)],
-    black_steel: [rod([292, 902, -14], [262, 914, 640], 7), rod([292, 902, -14], [206, 922, 84], 7), sweep([[206, 912, 100], [292, 908, 200], [300, 906, 420], [272, 904, 664]], rrect(24, 14, 5), { smooth: 14 })],
-    steel: [mv(cyl(8, 64, 'y'), 269, 926, 677), mv(cyl(8, 70, 'y'), 202, 944, 116)],
+    black_steel: [rod([292, 902, -14], [288, 899, 640], 7), rod([292, 902, -14], [226, 926, 84], 7), sweep([[228, 924, 104], [300, 908, 200], [306, 902, 420], [290, 896, 664]], rrect(24, 14, 5), { smooth: 14 })],
+    steel: PIVOTS.map((p) => rod(p.map((v, c) => v - SHAFT[c] * 66), p.map((v, c) => v - SHAFT[c] * 3), 8)),
   }, { ex: [-420, -260, 0], system: 'el', page: 95 });
 }

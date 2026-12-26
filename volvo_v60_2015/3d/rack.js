@@ -27,14 +27,14 @@ export function rack(model, ctx) {
     const high = Y - 14 - rail.top;
     const wide = monotone([[0, 124], [12, 127], [36, 121], [60, 110], [80, 97], [high, 80]]);
     const deep = monotone([[0, 80], [12, 86], [36, 84], [60, 77], [80, 67], [high, 54]]);
-    const z = rail.z - 21;
+    const z = rail.z - 9;
     r.pair(`racke_fot_${id}`, `Fot, ${name} rör`, { plastic: loft(Array.from({ length: 13 }, (_, i) => 2 + ((high - 2) * i) / 12).map((y) => atY(rail.top + y, rrect(wide(y), deep(y), 15, x, z, 3)))) }, { ex: [0, 0, 60], page: 148, info: 'Står på takrelingen och kläms fast runt den. Dra åt igen efter en stund och kontrollera då och då.' });
-    r.pair(`racke_gummi_${id}`, `Gummiplatta under foten, ${name} rör`, { rubber: mv(box(112, 9, 44, 3), x, rail.top + 1, rail.z - 8) }, { ex: [0, -170, 60], info: 'Skyddar relingens yta och hindrar foten från att glida.' });
+    r.pair(`racke_gummi_${id}`, `Gummiplatta under foten, ${name} rör`, { rubber: mv(box(112, 9, 50, 3), x, rail.top + 1, rail.z) }, { ex: [0, -170, 60], info: 'Skyddar relingens yta och hindrar foten från att glida.' });
 
     // Two plates that hook in under the edges of the rail, and the screw that pulls them together.
-    const [ry, rz, k] = [rail.y, rail.z, rail.size];
-    const hook = [[z + 38, ry + 52], [z + 42, ry + 52], [rz + 24, ry + 32], [rz + 23 * k + 2, ry + 4], [rz + 21 * k + 1, ry - 12 * k], [rz + 15 * k, ry - 15 * k], [rz + 14 * k, ry - 12 * k], [rz + 19 * k, ry - 8 * k], [rz + 19 * k + 1, ry + 4], [rz + 20, ry + 32]];
-    const inner = [[z - 41, ry + 66], [z - 37, ry + 66], [rz - 31 * k, ry + 16 * k], [rz - 23 * k, ry + 8 * k], [rz - 25 * k, ry + 5 * k], [rz - 34 * k, ry + 13 * k]];
+    const [ry, out, inn] = [rail.y, rail.z + rail.half, rail.z - rail.half];
+    const hook = [[z + 38, ry + 52], [z + 42, ry + 52], [out + 7.5, ry + 32], [out + 8.5, ry + 4], [out + 5, ry - 9], [out - 2, ry - 11], [out - 3, ry - 8], [out + 2.5, ry - 6], [out + 3.5, ry + 4], [out + 3.5, ry + 32]];
+    const inner = [[z - 41, ry + 66], [z - 37, ry + 66], [inn - 9, ry + 18], [inn - 1.5, ry + 9], [inn - 3, ry + 6], [inn - 13, ry + 14]];
     r.pair(`racke_klamma_${id}`, `Klämma, ${name} rör`, { black_steel: [mv(extrude(hook, 74, { axis: 'x', bevel: 0.4 }), x), mv(extrude(inner, 60, { axis: 'x', bevel: 0.4 }), x)] }, { ex: [0, -60, 220] });
     r.pair(`racke_skruv_${id}`, `Skruv till klämman, ${name} rör`, { satin: mv(box(53, 36, 3, 1), x, rail.top + 52, z + 40.5), steel: [mv(cyl(8.5, 9, 'z', { bevel: 1.5 }), x, rail.top + 52, z + 45), mv(cyl(4, 90, 'z'), x, rail.top + 52, z)], black_steel: mv(extrude(disc(0, 0, 4.6, 6), 0.8, { bevel: 0 }), x, rail.top + 52, z + 49.4) }, { ex: [0, 0, 330], info: 'Dras åt med insexnyckel genom en lucka i foten.' });
   }

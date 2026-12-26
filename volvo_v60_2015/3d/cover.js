@@ -14,7 +14,7 @@ const GILLS = [-159, -85, -18, 49];
 const GILL = { back: -110, front: -186, lean: 64, width: 35, depth: 9 };
 
 export function cover(model, ctx) {
-  const { polygon, monotone, smoothstep, lerp, skinFrom, frameOn, rrect, lettering, stick, sweep, loft, evenly, fillet } = ctx.kit;
+  const { polygon, monotone, smoothstep, skinFrom, frameOn, rrect, lettering, stick, sweep, loft, evenly, fillet } = ctx.kit;
 
   const plan = polygon(OUTLINE);
   const slope = monotone(SLOPE);
@@ -79,7 +79,7 @@ export function cover(model, ctx) {
   const on = (x, z, inset = 0) => ({ p: [x, base(x, z) - inset, z] });
   const frame = frameOn(on, rrect(80, 190, 9, -416, 26), { width: 3.4, lift: 1.8, depth: 3 });
   const tilt = (slope(-396) - slope(-436)) / 40;
-  const name = stick(lettering('VOLVO', 26, { stroke: 5.4, depth: 4, serif: true }).scale(1.14, 1, 1), { p: [-414, base(-414, 21), 21], n: [-tilt, 1, 0] }, [1, tilt, 0], 1);
+  const name = stick(lettering('VOLVO', 31.4, { depth: 4, tracking: 0.75, serif: true }).scale(1.2, 1, 1), { p: [-414, base(-414, 21), 21], n: [-tilt, 1, 0] }, [1, tilt, 0], 1);
   // Rubber feet where the cover rests on the engine.
   const lip = [-300, -180, -60].map((x) => sweep([[x, height(x, 150) - 34, 176], [x + 40, height(x + 40, 150) - 34, 176]], rrect(10, 14, 4)));
 

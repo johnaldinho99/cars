@@ -5,7 +5,7 @@
 export function engine(model, ctx) {
   const { apart } = ctx;
   const { kit } = ctx;
-  const { mv, rot, box, cyl, ring, lathe, extrude, disc, rrect, sweep, loft, pipe, rod, bolt, bolts, belt, pulley, gear, coil, aim, atX, atY, atZ, lerp, around, torus, stick, lettering } = kit;
+  const { mv, rot, box, cyl, ring, lathe, extrude, disc, rrect, sweep, loft, pipe, rod, bolt, bolts, belt, pulley, gear, coil, atY, around } = kit;
 
   // Crankshaft axis along z. Timing belt on the car's right side, gearbox on the left.
   const X = -175;

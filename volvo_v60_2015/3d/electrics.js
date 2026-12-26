@@ -4,7 +4,7 @@
 
 export function electrics(model, ctx) {
   const { apart } = ctx;
-  const { mv, rot, box, cyl, ring, lathe, rrect, fillet, evenly, loft, sweep, extrude, pipe, hoseClamp, around, atY, aim, frameOn, smoothstep } = ctx.kit;
+  const { mv, rot, box, cyl, ring, lathe, rrect, fillet, evenly, loft, sweep, pipe, hoseClamp, around, atY, aim, frameOn, smoothstep } = ctx.kit;
 
   // ================================================================ engine bay, left side
   const b = model.group('el', apart.battery);
@@ -98,7 +98,7 @@ export function electrics(model, ctx) {
   const around18 = () => around(mv(box(5, 9, 5, 1), 31, 7, 0), 18, 'y');
   w.add('spolarvatskebehallare', 'Spolarvätskebehållare', { tank: [loft([[330, 0.8], [350, 1], [560, 1], [592, 0.7]].map(([y, s]) => atY(y, rrect(170 * s, 118 * s, 22, -500, 612)))), pipe([[-474, 580, 620], [-452, 636, 662], [-404, 700, 688], [-346, 768, 690], [-316, 806, 688]], 20, { smooth: 30, radial: 16 })], plastic: [aim(ring(25, 19, 34, 'y'), [-326, 794, 688], [-306, 820, 687]), sweep([[-344, 776, 690], [-352, 772, 722]], rrect(26, 8, 3), { up: [0.5, 0.8, 0] })], steel: aim(cyl(8, 8, 'y', { seg: 6 }), [-353, 778, 720], [-347, 790, 720]), blue: [lathe([[0, 0], [31, 0], [32, 3], [32, 11], [28, 15], [0, 17]], { seg: 36 }), mv(box(46, 7, 9, 3), 0, 18, 0), around18()].map((g) => aim(g, [-314, 808, 688], [-300, 828, 687.6])) }, { ex: [0, 0, 420], page: 373, info: 'Rymmer 4,0 liter, eller 5,4 liter på bilar med strålkastarspolning.' });
   w.add('spolarpump', 'Spolarpump', { black_steel: mv(cyl(17, 70, 'y', { seg: 22 }), -396, 372, 612), plastic: mv(box(30, 30, 36, 4), -398, 338, 612) }, { ex: [230, -130, 420], page: 373 });
-  w.add('spolarslang', 'Slang till spolarmunstyckena', { rubber: pipe([[-396, 330, 612], [-366, 420, 646], [-320, 620, 690], [-230, 790, 722], [-60, 868, 716], [120, 906, 712], [236, 926, 700], [226, 968, 640], [168, 1000, 430], [130, 1012, 262], [140, 1018, 0], [130, 1012, -262]], 4.5, { smooth: 90, radial: 7 }) }, { ex: [160, 330, 330] });
+  w.add('spolarslang', 'Slang till spolarmunstyckena', { rubber: pipe([[-396, 330, 612], [-366, 420, 646], [-320, 620, 690], [-230, 790, 722], [-60, 868, 716], [120, 906, 712], [218, 922, 708], [236, ctx.skins.hoodY(236, 706) - 32, 706]], 4.5, { smooth: 60, radial: 7 }) }, { ex: [160, 330, 330] });
   const horn = [cyl(42, 16, 'x', { seg: 36 }), mv(cyl(16, 34, 'x', { seg: 22 }), 16, 0, 0), ring(43, 38, 22, 'x', { seg: 36 })];
   w.pair('signalhorn', 'Signalhorn', { black_steel: horn.map((g) => mv(g, -756, 398, 440)), steel: mv(box(4, 70, 20, 1), -742, 448, 440), copper: mv(cyl(3, 14, 'x'), -720, 398, 448) }, { ex: [0, -160, 60], page: 83 });
 
