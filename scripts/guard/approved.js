@@ -13,8 +13,8 @@ export const NAMES = ['.gitignore', '.gitattributes', '.env.example', '.githooks
  * number stays here, because the old version is still in the history.
  */
 export const FILES = {
-  'docs/sprangskiss-farg.webp': ['59022db1043201d36c21db2e9d5691caed356b97'],
-  'docs/sprangskiss-linjer.webp': ['d06a58e7dc7b373898f01a340cd359fa7d396797'],
+  'docs/sprangskiss-farg.webp': ['59022db1043201d36c21db2e9d5691caed356b97', 'c5137d23608c850f794834fccf6afde00dd9301b'],
+  'docs/sprangskiss-linjer.webp': ['d06a58e7dc7b373898f01a340cd359fa7d396797', '9c1c821ee2fbd6008c8e46320321aae20b80eec0'],
   'site/favicon.svg': ['ff617ceecaa9808e7488716a3f1e68f94a062433', '4aeae67d2f8f889442fde2a3950bfd80e72b3ef5'],
   'site/fonts/barlow-400.woff2': ['3914af46036a03369558f46123f337ce0e8c5ce6'],
   'site/fonts/barlow-500.woff2': ['b1d06c6db025bd438736e9192a33569d353906c6'],

@@ -4,7 +4,7 @@
   "label": "Exempelbil",
   "modelYear": 2015,
   "engine": "D2",
-  "paint": { "name": "Savile Grey", "code": "492", "hex": "#47484a" },
+  "paint": { "name": "Savile Grey", "code": "492", "hex": "#43484d" },
   "questions": ["Vilket däcktryck ska jag ha?", "Är det dags att byta kamrem?", "Hur byter jag halvljuslampa?", "Hur töms partikelfiltret?"],
   "facts": [
     {

@@ -93,6 +93,15 @@ test('answers from the chosen sections, with the page after each statement', asy
   ]);
 });
 
+test('CHAT_EFFORT changes the answer but not the gate', async () => {
+  for (const [CHAT_EFFORT, expected] of [[undefined, 'low'], ['medium', 'medium']]) {
+    const fake = fakeClient({ gate: [decision(true, [1])], events: say('Hej') });
+    await ask('Däcktryck?', fake, { env: { ANTHROPIC_API_KEY: 'test', CHAT_EFFORT } });
+    assert.equal(fake.asked.gate[0].output_config.effort, 'low');
+    assert.equal(fake.asked.answer[0].output_config.effort, expected);
+  }
+});
+
 test('says no to everything else, and then never asks for an answer', async () => {
   const fake = fakeClient({ gate: [decision(false)], events: say('En dikt') });
   const { events } = await ask('Skriv en dikt om våren', fake);

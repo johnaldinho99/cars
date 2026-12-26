@@ -73,7 +73,7 @@ Sprängskissen kräver en 3D-modell i bilens `3d/`. Utan den fungerar resten som
 | Fakta om modellen, 3D-modellen, listan över handböcker | `<bil>/` | Ja |
 | Registreringsnummer, miltal, besiktningar, service, kvitton, egna anteckningar | `<bil>/private/` | Nej |
 | Handböckerna och sökindexet | `<bil>/manuals/*.pdf`, `.cache/` | Nej, Volvo har upphovsrätten |
-| Foton | `<bil>/images/` | Nej |
+| Foton | `<bil>/private/photos/`, `<bil>/images/` | Nej |
 | API-nyckeln | `.env` | Nej |
 
 Servern lägger ihop `private/car.json` och `private/notes.md` med bilens publika filer. En rad i `private/` ersätter den publika raden med samma namn. Utan `private/` visas bilen som ABC123.
@@ -124,6 +124,7 @@ Chatten arbetar i två steg:
 |---|---|---|
 | `ANTHROPIC_API_KEY` | `.env`, ignoreras av git | Nyckeln till chatten. Läses bara av servern |
 | `CHAT_MODEL` | `.env`, valfri | Standard är `claude-opus-5-6`. `claude-sonnet-5-6` kostar hälften |
+| `CHAT_EFFORT` | `.env`, valfri | Hur mycket modellen tänker inför svaret: `low` (standard), `medium`, `high`, `xhigh` eller `max`. Högre är långsammare och dyrare. Grinden kör alltid `low` |
 | `PORT` | `.env`, valfri | Standard är 8060 |
 
 ## Data och externa tjänster

@@ -1,7 +1,7 @@
 // A car as a tree of assemblies and parts. Every part knows how far it moves when
 // the car is pulled apart: first together with its assembly, then on its own.
 import * as THREE from 'three';
-import { merge, mirror } from './shapes.js';
+import { dim, merge, mirror, turned } from './shapes.js';
 
 const ease = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t));
 /** When each level of the tree moves, for paths with 1, 2 or 3 levels. */
@@ -11,10 +11,12 @@ const STAGES = {
   3: [[0, 0.5], [0.24, 0.76], [0.5, 1]],
 };
 
-const mirrored = (body) => Object.fromEntries(Object.entries(body).map(([m, geo]) => [m, mirror(merge(geo))]));
+const each = (body, change) => Object.fromEntries(Object.entries(body).map(([m, geo]) => [m, change(merge(geo))]));
 
 export class CarModel {
-  constructor() {
+  /** @param {function} light (x, y, z, system, ny) => how much daylight a place on the assembled car gets, 0 to 1. ny is 1 where the surface faces up and -1 where it faces down. */
+  constructor({ light = null } = {}) {
+    this.light = light;
     this.root = new THREE.Group();
     this.root.scale.setScalar(0.001); // modelled in millimetres
     this.parts = [];
@@ -43,7 +45,7 @@ export class CarModel {
       /** The same part on both sides of the car. Model it on the left (z > 0). */
       pair(id, name, body, { ex: v = [0, 0, 0], ...opts } = {}) {
         model.#add(g, `${id}_v`, `${name}, vänster`, body, { ...opts, ex: v });
-        model.#add(g, `${id}_h`, `${name}, höger`, mirrored(body), { ...opts, ex: [v[0], v[1], -v[2]] });
+        model.#add(g, `${id}_h`, `${name}, höger`, each(body, mirror), { ...opts, ex: [v[0], v[1], -v[2]] });
       },
       group(sub, own) {
         return model.group(own ?? system, sub, g);
@@ -52,16 +54,19 @@ export class CarModel {
     return g;
   }
 
-  /** A left and a right assembly that move in mirrored directions. Model the left one. */
+  /**
+   * A left and a right assembly that move in mirrored directions. Model the left one. The right one is its mirror
+   * image, or with `turn` the same part turned round a post at that x, so that text on it still reads the right way.
+   */
   sides(system, ex, parent = null) {
     const L = this.group(system, ex, parent?.L ?? parent);
     const R = this.group(system, [ex[0], ex[1], -ex[2]], parent?.R ?? parent);
     const both = {
       L,
       R,
-      add(id, name, body, { ex: v = [0, 0, 0], ...opts } = {}) {
+      add(id, name, body, { ex: v = [0, 0, 0], turn = null, ...opts } = {}) {
         L.add(`${id}_v`, `${name}, vänster`, body, { ...opts, ex: v });
-        R.add(`${id}_h`, `${name}, höger`, mirrored(body), { ...opts, ex: [v[0], v[1], -v[2]] });
+        R.add(`${id}_h`, `${name}, höger`, each(body, turn === null ? mirror : (g) => turned(g, turn)), { ...opts, ex: [v[0], v[1], -v[2]] });
       },
       sides: (sub, own) => this.sides(own ?? system, sub, both),
     };
@@ -76,6 +81,8 @@ export class CarModel {
     for (const [material, geo] of Object.entries(body)) {
       const g = merge(geo);
       if (!g.attributes.position?.count) continue;
+      if (!g.attributes.shade) dim(g, 1);
+      if (this.light) this.#light(g, group.system);
       const mesh = new THREE.Mesh(g);
       mesh.userData.material = material;
       triangles += g.index.count / 3;
@@ -90,6 +97,11 @@ export class CarModel {
     this.byId.set(id, part);
     this.root.add(object);
     return part;
+  }
+
+  #light(g, system) {
+    const [p, n, shade] = ['position', 'normal', 'shade'].map((a) => g.attributes[a].array);
+    for (let k = 0; k < shade.length; k++) shade[k] *= this.light(p[k * 3], p[k * 3 + 1], p[k * 3 + 2], system, n[k * 3 + 1]);
   }
 
   /** Pulls the car apart: 0 is assembled, 1 is fully apart. */

@@ -111,7 +111,7 @@ export function drivetrain(model, ctx) {
   const s = model.group('drivlina', apart.gearbox);
   s.add('vaxelforare', 'Växelförare', { alu: [mv(cyl(30, 60, 'y', { seg: 28 }), X + 40, 560, 250), mv(box(90, 14, 80, 4), X + 40, 536, 250)], black_steel: [mv(box(96, 10, 16, 3), X + 76, 600, 250), mv(box(16, 10, 90, 3), X + 40, 612, 286), mv(ball(8), X + 122, 610, 250), mv(ball(8), X + 40, 622, 326)] }, { ex: [0, 420, 60] });
   s.add('vaxellada_plugg', 'Pluggar för växellådsolja', { steel: [mv(rot(kit.bolt(14, 14, { flange: true }), 0, 0, -90), DIFF[0] + 118, 330, 220), mv(rot(kit.bolt(14, 14, { flange: true }), 180, 0, 0), DIFF[0] + 10, 206, 220)] }, { ex: [300, -330, 420] });
-  s.add('vaxellada_faste', 'Växellådsfäste', { alu: mv(box(120, 22, 90, 6), X + 90, 640, 390), rubber: mv(cyl(40, 50, 'y', { seg: 28 }), X + 90, 668, 420), black_steel: mv(box(150, 8, 70, 3), X + 90, 696, 430) }, { ex: [0, 330, 760], info: 'Vänster upphängning för motor och växellåda.' });
+  s.add('vaxellada_faste', 'Växellådsfäste', { alu: mv(box(120, 22, 90, 6), X + 90, 592, 390), rubber: mv(cyl(40, 50, 'y', { seg: 28 }), X + 90, 620, 420), black_steel: mv(box(150, 8, 70, 3), X + 90, 647, 430) }, { ex: [0, 330, 760], info: 'Vänster upphängning för motor och växellåda.' });
 
   // ================================================================ drive shafts
   const wheelY = 321;
@@ -125,5 +125,5 @@ export function drivetrain(model, ctx) {
   model.group('drivlina', apart.middleShaft).add('mellanaxel_hoger', 'Mellanaxel med stödlager', { black_steel: rod([18, 318, 40], [18, 318, -276], 15, { radial: 18 }), steel: tz(34, 15, 18, 318, -246, -226), alu: [tz(46, 34, 18, 318, -248, -224), mv(box(70, 40, 18, 4), -24, 336, -236)] }, { ex: [0, 0, 60], info: 'Motorn sitter till höger och differentialen till vänster om mitten. Den extra axeln gör att drivaxlarna blir ungefär lika långa.' });
 
   // ================================================================ starter
-  model.group('motor', apart.engine).add('startmotor', 'Startmotor', { black_steel: [cz(36, X - 154, Y + 44, -150, -30, { seg: 28 }), cz(22, X - 154, Y + 96, -128, -44, { seg: 24 })], alu: [cz(40, X - 154, Y + 44, -30, 0, { seg: 28 }), mv(box(30, 60, 14, 4), X - 154, Y + 80, -26)], steel: [mv(gear(10, 14, 18, { bore: 5, depth: 4 }), X - 138, Y + 40, 12)], copper: [mv(cyl(4, 16, 'z'), X - 154, Y + 104, -134)] }, { ex: [-420, 0, 160], system: 'el', info: 'Drar runt svänghjulet när motorn startar.' });
+  model.group('motor', apart.engine).add('startmotor', 'Startmotor', { black_steel: [cz(36, X + 154, Y + 44, -150, -30, { seg: 28 }), cz(22, X + 154, Y + 96, -128, -44, { seg: 24 })], alu: [cz(40, X + 154, Y + 44, -30, 0, { seg: 28 }), mv(box(30, 60, 14, 4), X + 154, Y + 80, -26)], steel: [mv(gear(10, 14, 18, { bore: 5, depth: 4 }), X + 138, Y + 40, 12)], copper: [mv(cyl(4, 16, 'z'), X + 154, Y + 104, -134)] }, { ex: [420, 0, 160], system: 'el', info: 'Drar runt svänghjulet när motorn startar.' });
 }

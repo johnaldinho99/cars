@@ -4,7 +4,7 @@ import { BARS } from './rack.js';
 
 export function roofbox(model, ctx) {
   const { kit, apart } = ctx;
-  const { mv, rot, box, cyl, ball, extrude, loft, sweep, pipe, rod, rrect, around, polygon, skinFrom, lettering, stick, monotone, smoothstep, lerp, clamp } = kit;
+  const { mv, box, cyl, ball, extrude, loft, sweep, rod, rrect, around, polygon, skinFrom, lettering, stick, monotone, smoothstep, lerp, clamp } = kit;
   const b = model.group('takbox', apart.roofbox);
   const [X0, X1] = [938, 2976]; // front and rear end of the rim
   const FLOOR = BARS.top + 1;

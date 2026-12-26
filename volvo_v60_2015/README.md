@@ -23,15 +23,25 @@ Sidan lägger ihop filerna i `private/` med de publika.
 
 ## 3D-modellen
 
-Modellen är egen och byggd i kod efter handbokens mått och bilder, inte efter Volvos ritningar. Yttre mått stämmer med s. 403. Kaross, lampor, fälgar, dragkrok, takräcke och takbox är avstämda mot foton, som inte ligger i repot. Delar som inte syns i handboken är förenklade. En del av utrustningen är antagen, till exempel dubbla batterier för Start/Stop.
+Modellen är egen och byggd i kod efter handbokens mått och bilder, inte efter Volvos ritningar. Yttre mått stämmer med s. 403.
+
+| Underlag | Delar |
+|---|---|
+| Uppmätt i foton, som inte ligger i repot | Kaross, rutor, lampor, speglar, handtag, torkare, fälgar, dragkrok, motorrummets ovansida, låsbalken, huvens insida, bakre ljuddämparen och bakaxeln |
+| Avstämt mot foton | Takräcke, takbox, lackens färg och hur mörkt det är inuti den hopsatta bilen |
+| Antaget eller förenklat | Allt som inte syns i handboken eller på foton, till exempel oljefilter, startmotor, styrdon, bränslefilter, främre avgasröret, torkarmotorn, låsens insida, däckmönstret, inredningens dolda delar och dubbla batterier för Start/Stop |
 
 | Fil | Innehåll |
 |---|---|
 | `model.js` | Startpunkten, kör stegen i ordning |
 | `layout.js` | Hur långt varje grupp åker när bilen dras isär |
 | `skins.js`, `lines.js` | Karossens ytor och linjer som panelerna skärs ur |
-| `front.js`, `exterior.js`, `doors.js`, `rear.js` | Karossen framifrån och bakåt |
+| `daylight.js` | Hur mörkt det är inuti den hopsatta bilen |
+| `front.js`, `bonnet.js`, `exterior.js`, `doors.js`, `mirrors.js`, `rear.js` | Karossen framifrån och bakåt |
+| `carrier.js`, `cowl.js` | Låsbalken fram, och vattenavledaren med torkarna |
+| `wheels.js`, `rim.js`, `tyre.js` | Hjul, fälg och däck |
+| `engine.js`, `turbo.js`, `cover.js` | Motorn, turbon med partikelfiltret, och motorkåpan |
 | `towbar.js` | Dragkroken |
 | `rack.js`, `roofbox.js` | Takräcket och takboxen, som är avslagna från början |
-| övriga `.js` | En fil per område: motor, lampor, inredning och så vidare |
+| övriga `.js` | En fil per område: lampor, inredning, bromsar och så vidare |
 | `parts.json` | Listan över delarna, som chatten läser. Skrivs av `npm run parts` |

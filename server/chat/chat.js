@@ -11,6 +11,7 @@ import { asContent, carDocuments, partDocuments, placeOf, searchOwn, sectionDocu
 import { GATE_SCHEMA, MAX_PARTS, MAX_SECTIONS, answerRules, cannotAnswer, contents, gateQuestion, gateRules, offTopic } from './prompts.js';
 
 export const DEFAULT_MODEL = 'claude-opus-5-6';
+const DEFAULT_EFFORT = 'low'; // for the answer, the gate is always low
 
 export const LIMITS = {
   bodyBytes: 60_000,
@@ -125,21 +126,21 @@ export function pickParts({ parts }, messages, names) {
 }
 
 /** Step 2. Sends the answer bit by bit. */
-async function answer({ client, model, library, messages, articles, parts, send, signal, log, today }) {
+async function answer({ client, model, effort, library, messages, articles, parts, send, signal, log, today }) {
   const own = carDocuments(library.car);
   const documents = [...own, ...sectionDocuments(articles), ...partDocuments(parts, library.car)];
   const content = documents.map(asContent);
   if (own.length) content[own.length - 1].cache_control = { type: 'ephemeral' }; // the car's own papers are the same every time
   const stream = client.beta.messages.stream({
     model,
-    max_tokens: 6000,
+    max_tokens: 10_000, // the thinking counts too
     system: answerRules(library.car),
     messages: [
       ...(own.length ? [{ role: 'user', content: content.slice(0, own.length) }] : []),
       ...messages.slice(0, -1),
       { role: 'user', content: [...content.slice(own.length), { type: 'text', text: `Dagens datum är ${today}.` }, { type: 'text', text: messages.at(-1).content }] },
     ],
-    output_config: { effort: 'low' },
+    output_config: { effort },
     ...FALLBACK,
   }, { signal });
 
@@ -231,7 +232,7 @@ export async function handleChat(request, { env, getLibrary, createClient = newC
       const parts = pickParts(library, messages, names);
       // The page only makes links of parts that it has been told about here.
       send({ type: 'reading', sections: articles.map(({ title, book, page }) => ({ title, book, page })), parts: parts.flatMap((entry) => entry.parts) });
-      await answer({ ...base, articles, parts, send, today });
+      await answer({ ...base, effort: env.CHAT_EFFORT?.trim() || DEFAULT_EFFORT, articles, parts, send, today });
     }, options);
   } catch (err) {
     return json(err.status ?? 500, { error: errorCode(err, log) });

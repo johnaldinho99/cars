@@ -108,6 +108,18 @@ export function curve(points, count = 32, { closed = false } = {}) {
   return out;
 }
 
+/**
+ * A smooth curve through one column of points, with knots from its own lengths. rows[k] is the
+ * grid line that passes through point k. Returns grid line -> point.
+ */
+export function column(points, rows) {
+  const own = [0];
+  for (let i = 1; i < points.length; i++) own.push(own[i - 1] + Math.max(dist(points[i], points[i - 1]), 1e-6));
+  const at = monotone(rows.map((row, i) => [row, own[i]]));
+  const dims = points[0].map((_, d) => spline(points.map((p, i) => [own[i], p[d]])));
+  return (row) => dims.map((f) => f(at(row)));
+}
+
 /** Evaluates a net of control points net[row][col] = [x, y, z] on a (nu + 1) x (nv + 1) grid. */
 export function surfaceGrid(net, nu, nv, { uDensity } = {}) {
   const cols = net[0].length;

@@ -55,12 +55,17 @@ function seats(model, ctx) {
   const r = model.group('interior', apart.rearSeat);
   const flat = (...g) => mv(rot(merge(g), 0, 0, -6), 2215, 452, 0);
   const up = (...g) => mv(rot(merge(g), 0, 0, 65), 2446, 440, 0);
-  r.add('baksate_dyna', 'Baksäte, sittdyna', { seat: [-345, 345].map((z) => flat(mv(cushion(480, 124, 440, { r: 48, bulge: 0.1 }), 0, 0, z))), seat_side: [flat(mv(cushion(470, 116, 250, { r: 42, bulge: 0.06 }), 4, 4, 0)), ...[-590, 590].map((z) => flat(mv(cushion(440, 120, 84, { r: 38 }), 10, 8, z)))] }, { ex: [-120, 0, 0], page: 80 });
-  r.add('baksate_ram', 'Baksäte, sittram', { black_steel: [pipe([[2010, 396, -600], [2010, 396, 600], [2410, 372, 600], [2410, 372, -600]], 8, { smooth: 0, closed: true }), ...[-300, 0, 300].map((z) => rod([2010, 396, z], [2410, 372, z], 5))], foam: mv(box(360, 26, 1120, 6), 2210, 398, 0) }, { ex: [-120, -200, 0] });
+  r.add('baksate_dyna', 'Baksäte, sittdyna', { seat: [-345, 345].map((z) => flat(mv(cushion(480, 124, 440, { r: 48, bulge: 0.1 }), 0, 0, z))), seat_side: [flat(mv(cushion(470, 116, 250, { r: 42, bulge: 0.06 }), 4, 4, 0)), ...[-590, 590].map((z) => flat(mv(cushion(372, 120, 84, { r: 38 }), -26, 8, z)))] }, { ex: [-120, 0, 0], page: 80 });
+  r.add('baksate_ram', 'Baksäte, sittram', { black_steel: [pipe([[2010, 396, -540], [2010, 396, 540], [2410, 372, 540], [2410, 372, -540]], 8, { smooth: 0, closed: true }), ...[-300, 0, 300].map((z) => rod([2010, 396, z], [2410, 372, z], 5))], foam: mv(box(360, 26, 1076, 6), 2210, 398, 0) }, { ex: [-120, -200, 0] });
   const section = (id, name, z, w, ex, info) => {
-    const seams = w > 300 ? [-1, 1].map((k) => up(mv(rot(cushion(500, 112, 84, { r: 38, bulge: 0.1 }), k * -8, 0, 0), 300, 24, z + k * (w / 2 - 44)))) : [];
+    // The outer sections make room for the wheel houses at the bottom.
+    const out = Math.sign(z);
+    const narrow = Math.max(0, Math.abs(z) + w / 2 - 548);
+    const seams = w > 300 ? [-1, 1].map((k) => (k === out ? [340, 380] : [500, 300]).map((v) => [v, k])).map(([[l, k], [at]]) => up(mv(rot(cushion(l, 112, 84, { r: 38, bulge: 0.1 }), k * -8, 0, 0), at, 24, z + k * (w / 2 - 44)))) : [];
+    /** Outline of the back, [along it, z], a distance inside its edge. */
+    const back = (inset, a, b) => [[a, z - (out || 1) * (w / 2 - inset)], [b, z - (out || 1) * (w / 2 - inset)], [b, z + (out || 1) * (w / 2 - inset)], ...(narrow ? [[230, z + out * (w / 2 - inset)], [200, z + out * (w / 2 - inset - narrow)]] : []), [a, z + (out || 1) * (w / 2 - inset - narrow)]];
     r.add(`${id}_dyna`, `${name}, dyna`, { seat: up(mv(cushion(590, 104, w > 300 ? w - 160 : w - 8, { r: 42, bulge: 0.08 }), 310, 14, z)), ...(seams.length ? { seat_side: seams } : {}) }, { ex, page: 80, info });
-    r.add(`${id}_ram`, `${name}, stomme`, { black_steel: [up(mv(box(580, 5, w - 12, 2), 300, -44, z)), up(pipe([[20, -38, z - w / 2 + 16], [580, -38, z - w / 2 + 16], [580, -38, z + w / 2 - 16], [20, -38, z + w / 2 - 16]], 10, { smooth: 0, closed: true }))], carpet: up(mv(box(586, 7, w - 6, 3), 302, -51, z)), red: up(mv(box(20, 12, 34, 3), 596, -30, z + w * 0.3)) }, { ex: [ex[0] + 260, ex[1] - 40, ex[2]] });
+    r.add(`${id}_ram`, `${name}, stomme`, { black_steel: [up(mv(extrude(back(6, 10, 590), 5, { axis: 'y' }), 0, -44, 0)), up(pipe(back(16, 20, 580).map(([a, c]) => [a, -38, c]), 10, { smooth: 0, closed: true }))], carpet: up(mv(extrude(back(3, 9, 595), 7, { axis: 'y' }), 0, -51, 0)), red: up(mv(box(20, 12, 34, 3), 596, -30, z + w * 0.3)) }, { ex: [ex[0] + 260, ex[1] - 40, ex[2]] });
   };
   section('baksate_v', 'Baksäte, ryggstöd vänster', 376, 456, [60, 120, 160], 'Kan fällas separat.');
   section('baksate_m', 'Baksäte, ryggstöd mitten', 0, 272, [60, 120, 0], 'Kan fällas separat, till exempel för skidor.');
@@ -212,10 +217,10 @@ function controls(model, ctx) {
   p.add('kopplingspedal', 'Kopplingspedal', pedal(Z + 86, 690, 58), { ex: [160, 0, 160], page: 275, system: 'drivlina', info: 'Trampas ner helt vid varje växling. Påverkar en hydraulcylinder.' });
   p.add('bromspedal', 'Bromspedal', pedal(Z - 6, 700, 72), { ex: [160, 0, 0], page: 293, system: 'bromsar' });
   p.add('gaspedal', 'Gaspedal', { plastic: [mv(rot(box(12, 150, 44, 5), 0, 0, 30), 596, 366, Z - 116), mv(box(60, 90, 50, 6), 520, 560, Z - 116), sweep([[530, 540, Z - 116], [552, 470, Z - 116], [574, 404, Z - 116]], [[-6, -8], [6, -8], [6, 8], [-6, 8]], { up: [1, 0, 0], smooth: 10 })], rubber: Array.from({ length: 6 }, (_, i) => mv(rot(box(6, 6, 38, 2), 0, 0, 30), 604 - i * 9.5 + 16, 322 + i * 17, Z - 116)) }, { ex: [160, 0, -160], system: 'motor', info: 'Elektronisk: en givare skickar pedalens läge till motorstyrningen.' });
-  p.add('pedalstall', 'Pedalställ', { black_steel: [both(mv(box(130, 110, 5, 2), 440, 700, 0)).translate(0, 0, Z + 118), mv(box(130, 110, 5, 2), 440, 700, Z - 34), mv(box(8, 150, 170, 3), 396, 690, Z + 42), rod([470, 690, Z - 34], [470, 690, Z + 118], 7)], steel: mv(coil(9, 2, 60, 6), 500, 640, Z + 86) }, { ex: [-60, 60, 0] });
+  p.add('pedalstall', 'Pedalställ', { black_steel: [both(mv(box(130, 110, 5, 2), 440, 700, 0)).translate(0, 0, Z + 118), mv(box(130, 110, 5, 2), 440, 700, Z - 34), mv(box(8, 150, 330, 3), 396, 690, Z - 38), rod([470, 690, Z - 170], [470, 690, Z + 118], 7), mv(box(110, 90, 5, 2), 446, 700, Z - 166)], steel: mv(coil(9, 2, 60, 6), 500, 640, Z + 86) }, { ex: [-60, 60, 0] });
   p.add('kopplingscylinder', 'Huvudcylinder, koppling', { plastic: [mv(rot(cyl(16, 110, 'x', { seg: 22 }), 0, 0, 12), 350, 660, Z + 86), mv(cyl(7, 40, 'y'), 330, 690, Z + 86)], steel: rod([400, 668, Z + 86], [470, 650, Z + 86], 5) }, { ex: [-230, 0, 160], page: 362, system: 'drivlina', info: 'Trycker vätska till urtrampningslagret i kopplingskåpan. Samma behållare som bromsarna.' });
   p.add('fotstod', 'Fotstöd', { plastic: mv(rot(box(16, 210, 84, 8), 0, 0, 36), 560, 350, 610), rubber: Array.from({ length: 5 }, (_, i) => mv(rot(box(6, 10, 66, 2), 0, 0, 36), 548 + 18 - (i - 2) * 21, 356 + (i - 2) * 29, 610)) }, { ex: [100, -60, 260] });
-  p.add('huvoppnare', 'Öppningshandtag, motorhuv', { plastic: [mv(box(60, 40, 18, 5), 640, 560, 716), mv(rot(box(70, 14, 22, 5), 0, 0, -20), 660, 536, 708)], black_steel: pipe([[620, 570, 716], [480, 700, 700], [380, 880, 660], [120, 840, 640], [-500, 760, 560], [-760, 760, 120], [-786, 730, 40]], 3, { smooth: 60, radial: 6 }) }, { ex: [0, 160, 330], page: 355, info: 'Drar i en vajer till huvlåset längst fram.' });
+  p.add('huvoppnare', 'Öppningshandtag, motorhuv', { plastic: [mv(box(60, 40, 18, 5), 640, 560, 716), mv(rot(box(70, 14, 22, 5), 0, 0, -20), 660, 536, 708)], black_steel: pipe([[620, 570, 716], [560, 600, 704], [490, 640, 650], [426, 668, 604]], 3.2, { smooth: 20, radial: 8 }) }, { ex: [0, 160, 330], page: 355, info: 'Drar i en vajer till de två huvlåsen längst fram.' });
 
   // ---- gear lever and tunnel console
   const t = model.group('interior', apart.console);
@@ -239,7 +244,7 @@ function trim(model, ctx) {
   const f = model.group('interior', apart.carpets);
   const under = (x, z) => Math.max(Math.abs(z) - 726, 470 - x, x - 1900);
   f.add('matta_fram', 'Golvmatta fram, heltäckande', { carpet: inner.frontFloor.coarse(2).cut((x, y, z) => under(x, z), { inset: -20, edge: 14 }) }, { ex: [0, 0, 0], page: 122, info: 'Formpressad matta med ljudisolering under.' });
-  f.add('matta_bak', 'Golvmatta under baksätet', { carpet: inner.rearFloor.coarse(2).cut((x, y, z) => Math.max(Math.abs(z) - 600, x - 2500), { inset: -16, edge: 12 }) }, { ex: [120, 0, 0] });
+  f.add('matta_bak', 'Golvmatta under baksätet', { carpet: inner.rearFloor.coarse(2).cut((x, y, z) => Math.max(Math.abs(z) - 600, x - 2500, Math.min(Math.abs(z) - 540, 440 - Math.hypot(x - 2782, y - 317))), { inset: -16, edge: 12 }) }, { ex: [120, 0, 0] });
   const mat = (pts, x0, x1) => {
     // Loose mat that follows the slope up towards the pedals.
     const top = (x) => 238 + 150 * (1 - smoothstep(440, 650, x)) ** 1.5;
@@ -275,7 +280,7 @@ function trim(model, ctx) {
   r.pair('solskydd', 'Solskydd', { trim_light: mv(rot(visor, 0, 0, 7), 1222, 1362, 338), mirror: mv(rot(box(76, 2, 130, 1), 0, 0, 7), 1296, 1381, 338), satin: sweep([[1216, 1364, 140], [1216, 1364, 530]], rrect(9, 9, 4)) }, { ex: [-160, -130, 60], page: 145, info: 'Spegeln på baksidan har egen belysning som tänds när locket öppnas.' });
   const grip = (x) => pipe([[x - 90, 1366, 506], [x - 80, 1344, 496], [x, 1336, 490], [x + 80, 1344, 494], [x + 90, 1366, 504]], 9, { smooth: 22 });
   r.add('kurvhandtag', 'Kurvhandtag', { trim_light: [grip(2140), both(grip(2140)), grip(1560).scale(1, 1, -1)].slice(1, 2), plastic: both(mv(box(30, 14, 22, 4), 2140, 1352, 498)) }, { ex: [0, -230, 0], page: 36, info: 'Kroken är bara till för lätta ytterplagg.' });
-  r.add('innerspegel', 'Inre backspegel', { plastic: [mv(rot(loft([[-1, 0.7], [-0.9, 1], [0.9, 1], [1, 0.7]].map(([k, s]) => rrect(36 * s, 62 * s, 14).map(([x, y]) => [x, y, k * 126]))), 0, 0, -12), 1118, 1292, 0), mv(box(60, 60, 50, 10), 1080, 1346, 0), cyl(8, 60, 'y').translate(1096, 1322, 0)], mirror: mv(rot(extrude(rrect(236, 50, 20), 2, { axis: 'x' }), 0, 0, -12), 1138, 1288, 0), rubber: mv(box(16, 6, 26, 2), 1120, 1256, 0) }, { ex: [-230, -230, 0], page: 101, info: 'Bländas av med reglaget i underkanten, eller automatiskt på vissa bilar.' });
+  r.add('innerspegel', 'Inre backspegel', { plastic: [mv(rot(loft([[-1, 0.7], [-0.9, 1], [0.9, 1], [1, 0.7]].map(([k, s]) => rrect(36 * s, 62 * s, 14).map(([x, y]) => [x, y, k * 126]))), 0, 0, -12), 1118, 1292, 0), mv(rot(box(58, 30, 50, 8), 0, 0, 22), 1094, 1336, 0), cyl(8, 60, 'y').translate(1096, 1322, 0)], mirror: mv(rot(extrude(rrect(236, 50, 20), 2, { axis: 'x' }), 0, 0, -12), 1138, 1288, 0), rubber: mv(box(16, 6, 26, 2), 1120, 1256, 0) }, { ex: [-230, -230, 0], page: 101, info: 'Bländas av med reglaget i underkanten, eller automatiskt på vissa bilar.' });
 }
 
 // ================================================================ cargo area
@@ -300,8 +305,8 @@ function cargo(model, ctx) {
   const s = model.sides('interior', apart.cargo);
   s.add('bagagesida', 'Sidoklädsel, bagagerum', { trim: wall.cut((x, y) => outline(x, y), { edge: 16 }) }, { ex: [0, 0, 330], info: 'Bakom panelen sitter ljuddämpning och kablar.' });
   s.add('lastoglor', 'Lastsäkringsöglor', { satin: [2700, 3430].map((x) => mv(rot(torus(17, 3.6, 'x', { seg: 22, radial: 7 }), 0, 0, 0), x, 636, 512)), plastic: [2700, 3430].map((x) => mv(box(44, 8, 34, 3), x, 623, 512)) }, { ex: [0, 230, 160], page: 148, info: 'Fäst spännband här. Lasta tungt längst fram och så lågt som möjligt.' });
-  s.add('stolpkladsel_d', 'Klädsel, D-stolpe och bakre sidoruta', { trim_light: ctx.skins.house.coarse(2).cut((x, y) => Math.max(polygon([[2610, 1320], [2716, 1080], [3396, 1080], [3366, 1108], [3262, 1212], [3140, 1314]], 24)(x, y), 14 - ctx.lines.sideWindow(x, y)), { inset: 60, edge: 14 }) }, { ex: [130, 330, 230] });
+  s.add('stolpkladsel_d', 'Klädsel, D-stolpe och bakre sidoruta', { trim_light: ctx.skins.house.coarse(2).cut((x, y) => Math.max(polygon([[2610, 1320], [2716, 1080], [3396, 1080], [3366, 1108], [3262, 1212], [3140, 1314]], 24)(x, y), 14 - ctx.lines.windows(x, y)), { inset: 60, edge: 14 }) }, { ex: [130, 330, 230] });
   c.add('insynsskydd', 'Insynsskydd', { plastic: [mv(cyl(32, 1060, 'z', { seg: 28 }), 2690, 962, 0), both(mv(box(74, 54, 44, 10), 2690, 958, 552))], trim: [mv(box(640, 4, 1040, 1), 3030, 966, 0), mv(box(90, 12, 1060, 4), 3370, 966, 0)], satin: mv(box(16, 8, 120, 3), 3408, 976, 0) }, { ex: [0, 520, 0], page: 152, info: 'Dras ut över lasten och hakas fast i de bakre stolparna. Kassetten går att ta ur.' });
-  c.add('trosklist_bagage', 'Lasttröskel', { plastic: sweep([[3520, 628, -520], [3548, 632, -300], [3556, 634, 0], [3548, 632, 300], [3520, 628, 520]], [[-34, -30], [20, -34], [30, -6], [20, 8], [-30, 6]], { smooth: 24 }), satin: mv(box(26, 3, 620, 1), 3560, 642, 0) }, { ex: [330, 60, 0] });
+  c.add('trosklist_bagage', 'Lasttröskel', { plastic: sweep([[3482, 628, -520], [3512, 632, -300], [3522, 634, 0], [3512, 632, 300], [3482, 628, 520]], [[-34, -30], [20, -34], [30, -6], [20, 8], [-30, 6]], { smooth: 24 }), satin: mv(box(26, 3, 520, 1), 3521, 642, 0) }, { ex: [330, 60, 0] });
   c.add('lastrumsbelysning', 'Belysning i lastutrymmet', { lens: both(mv(box(56, 32, 6, 3), 3210, 900, 606)), bulb: both(mv(cyl(5, 28, 'x'), 3210, 900, 612)) }, { ex: [0, 100, 0], page: 370, system: 'el' });
 }

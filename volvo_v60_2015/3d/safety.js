@@ -37,5 +37,5 @@ export function safety(model, ctx) {
   const mid = model.sides('sakerhet', apart.sideSensors);
   mid.add('krocksensor_sida', 'Krocksensor sida', { plastic: mv(box(40, 34, 24, 5), 1636, 470, 806), orange: mv(box(18, 18, 14, 3), 1636, 446, 800), steel: bolts([[1636, 492, 818]], 8, 10, '+z') }, { ex: [0, -60, 330], system: 'el', page: 34, info: 'Känner av en sidokrock.' });
   const glass = model.group('sakerhet', apart.windscreen);
-  glass.add('city_safety', 'City Safety, lasersensor', { plastic: [mv(rot(box(120, 44, 150, 12), 0, 0, 24), 1048, 1330, -4), mv(rot(box(60, 24, 100, 6), 0, 0, 24), 1000, 1296, -4)], gloss: mv(rot(box(6, 26, 110, 2), 0, 0, 24), 978, 1284, -4) }, { ex: [-160, -160, 0], page: 215, system: 'el', info: 'Mäter avståndet till bilen framför och kan bromsa automatiskt i låg fart. Håll rutan framför sensorn ren från is och smuts.' });
+  glass.add('city_safety', 'City Safety, lasersensor', { plastic: [mv(rot(box(120, 44, 150, 12), 0, 0, 22), 1060, 1313, -4), mv(rot(box(60, 24, 100, 6), 0, 0, 22), 1008, 1305, -4)], gloss: mv(rot(box(6, 22, 90, 2), 0, 0, 22), 978, 1293, -4) }, { ex: [-160, -160, 0], page: 215, system: 'el', info: 'Mäter avståndet till bilen framför och kan bromsa automatiskt i låg fart. Håll rutan framför sensorn ren från is och smuts.' });
 }
