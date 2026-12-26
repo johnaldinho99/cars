@@ -70,3 +70,110 @@ test('left and right pairs mirror both shape and movement', () => {
   assert.equal(model.byId.get('hjul_v').object.position.z, 300);
   assert.equal(model.byId.get('hjul_h').object.position.z, -300);
 });
+
+test('a right part can be turned round instead of mirrored, so that its text can be read', () => {
+  const model = new kit.CarModel();
+  const body = kit.mv(kit.box(10, 10, 10), 30, 0, 700);
+  model.sides('hjul', [0, 0, 0]).add('nav', 'Nav', { rubber: body }, { turn: 20 });
+  model.sides('hjul', [0, 0, 0]).add('ring', 'Ring', { rubber: body });
+  const middle = (id) => {
+    const g = model.byId.get(id).object.children[0].geometry;
+    g.computeBoundingBox();
+    return ['x', 'y', 'z'].map((c) => Math.round((g.boundingBox.min[c] + g.boundingBox.max[c]) / 2));
+  };
+  assert.deepEqual([middle('nav_v'), middle('nav_h'), middle('ring_h')], [[30, 0, 700], [10, 0, -700], [30, 0, -700]]);
+});
+
+// ---- light ----
+
+const shades = (g) => [...new Set(g.attributes.shade.array)].sort((a, b) => a - b);
+
+test('a dimmed shape keeps its light when it is merged and mirrored', () => {
+  const dark = kit.dim(kit.box(1, 1, 1), 0.2);
+  assert.deepEqual(shades(dark), [51]);
+  assert.deepEqual(shades(kit.merge([dark, kit.box(1, 1, 1)])), [51, 255]);
+  assert.deepEqual(shades(kit.mirror(dark)), [51]);
+  assert.deepEqual(shades(kit.dim(kit.box(2, 2, 2), (x) => (x > 0 ? 1 : 0))), [0, 255]);
+});
+
+test('the daylight of a model counts on top of the light of a part', () => {
+  const model = new kit.CarModel({ light: (x, y, z, system, ny) => (system === 'motor' && ny < -0.5 ? 0 : 0.5) });
+  model.group('motor').add('a', 'A', { steel: kit.box(1, 1, 1) });
+  model.group('hjul').add('b', 'B', { steel: kit.dim(kit.box(1, 1, 1), 0.4) });
+  const of = (id) => shades(model.byId.get(id).object.children[0].geometry);
+  assert.deepEqual(of('a'), [0, 127]);
+  assert.deepEqual(of('b'), [51]);
+  // Without daylight every part is fully lit. A missing shade would be drawn black.
+  const plain = new kit.CarModel();
+  plain.group('motor').add('a', 'A', { steel: kit.box(1, 1, 1) });
+  assert.deepEqual(shades(plain.byId.get('a').object.children[0].geometry), [255]);
+});
+
+// ---- skins ----
+
+/** A flat sheet, 200 x 100 mm, that faces the left side of the car. */
+const sheet = () => kit.skinFrom((u, v) => [200 * u, 100 * v, 500], 40, 20);
+const place = (x, y, inset = 0) => ({ p: [x, y, 500 - inset], n: [0, 0, 1] });
+const bounds = (g) => {
+  g.computeBoundingBox();
+  const { min, max } = g.boundingBox;
+  return [min.x, max.x, min.y, max.y, min.z, max.z].map((v) => Math.round(v * 10) / 10);
+};
+
+test('a column goes through its points on the given lines of the grid', () => {
+  const at = kit.column([[0, 0], [10, 5], [20, 0]], [0, 4, 10]);
+  for (const [row, p] of [[0, [0, 0]], [4, [10, 5]], [10, [20, 0]]]) at(row).forEach((v, i) => assert.ok(Math.abs(v - p[i]) < 1e-6));
+});
+
+test('a cut follows the line and keeps a sharp corner', () => {
+  const s = sheet();
+  // The corner at (103, 52) lies in the middle of a cell.
+  const g = s.cut(kit.polygon([[41, 21], [103, 21], [103, 52], [41, 52]]), { edge: 0 });
+  assert.deepEqual(bounds(g), [41, 103, 21, 52, 500, 500]);
+  const p = g.attributes.position;
+  const nearest = Math.min(...Array.from({ length: p.count }, (_, i) => Math.hypot(p.getX(i) - 103, p.getY(i) - 52)));
+  assert.ok(nearest < 0.5, `the corner is ${nearest} mm off`);
+});
+
+test('a cut edge is folded inwards, and that of the skin itself only with a rim', () => {
+  // How far down the left edge of the skin and the cut at x = 103 go.
+  const folds = (opts) => {
+    const p = sheet().cut((x) => x - 103, { edge: 10, ...opts }).attributes.position;
+    const deep = (x) => Math.max(...Array.from({ length: p.count }, (_, i) => (Math.abs(p.getX(i) - x) < 0.1 ? 500 - p.getZ(i) : 0)));
+    return [0, 103].map((x) => Math.round(deep(x)));
+  };
+  assert.deepEqual(folds({}), [10, 10]);
+  assert.deepEqual(folds({ rim: false }), [0, 10]);
+});
+
+test('strips and panels lie on the skin with the given height, width and light', () => {
+  const lanes = [[-5, 0, 0.2], [-5, 3], [5, 3], [5, 0, 0.2]];
+  const [strip, ...more] = kit.stripOn(place, [[20, 50], [180, 50]], lanes);
+  assert.equal(more.length, 0);
+  assert.deepEqual(bounds(strip), [20, 180, 45, 55, 500, 503]);
+  assert.deepEqual(shades(strip).at(0), 51);
+  // Cut in two where keep says so, and with lanes that depend on the place.
+  assert.equal(kit.stripOn(place, [[20, 50], [180, 50]], lanes, { keep: (x) => 10 - Math.abs(x - 100) }).length, 2);
+  const wedge = kit.stripOn(place, [[20, 50], [180, 50]], [[0, 0], ([x]) => [x / 10, 0]]);
+  const [low, high] = bounds(wedge[0]).slice(2, 4);
+  assert.equal(high - low, 18);
+  const panel = kit.panelOn(place, [[[20, 40], [20, 60]], [[180, 40], [180, 60]]], [[0, 0, 0.2], [0, 2], [1, 2], [1, 0, 0.2]]);
+  assert.deepEqual(bounds(panel), [20, 180, 40, 60, 500, 502]);
+});
+
+test('a shape can borrow the shine of the skin, and a small one can be evened out', () => {
+  const tilted = kit.rot(kit.box(20, 20, 0.1), 8, 0, 0);
+  const g = sheet().shine(kit.mv(tilted, 100, 50, 500));
+  const n = g.attributes.normal;
+  const front = Array.from({ length: n.count }, (_, i) => n.getZ(i)).filter((z) => z > 0.9);
+  assert.ok(front.length && front.every((z) => z > 0.999));
+  const soft = kit.soften(kit.box(4, 4, 4), 20).attributes.normal;
+  assert.ok(Array.from({ length: soft.count }, (_, i) => Math.hypot(soft.getX(i), soft.getY(i), soft.getZ(i))).every((l) => Math.abs(l - 1) < 1e-6));
+});
+
+test('letters get the asked for height and depth, with and without serifs', () => {
+  // Without serifs the height is that of the middle of the strokes.
+  const [, plain, deep] = size(kit.lettering('VOLVO', 20, { depth: 3, stroke: 2 }));
+  assert.deepEqual([Math.round(plain), deep], [22, 3]);
+  assert.equal(Math.round(size(kit.lettering('VOLVO', 20, { depth: 3, serif: true }))[1]), 20);
+});

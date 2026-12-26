@@ -33,7 +33,10 @@ export class Viewer {
     this.camera = new THREE.PerspectiveCamera(28, 1, 0.05, 80);
     this.controls = new OrbitControls(this.camera, canvas);
     Object.assign(this.controls, { enableDamping: true, dampingFactor: 0.09, minDistance: 0.15, maxDistance: 32, zoomToCursor: true, rotateSpeed: 0.8 });
-    this.controls.addEventListener('change', () => this.invalidate());
+    this.controls.addEventListener('change', () => {
+      if (this.model) this.#shade();
+      this.invalidate();
+    });
     // What is picked has the same colour here as on the rest of the page.
     this.accent = new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim());
     this.lines = new Linework(this.renderer, this.accent);
@@ -59,7 +62,8 @@ export class Viewer {
     this.clear();
     this.model = model;
     this.hidden = new Set(hidden);
-    this.materials = createMaterials({ paint });
+    this.shadows = { value: 1 };
+    this.materials = createMaterials({ paint, shadows: this.shadows });
     this.ghost = new THREE.MeshPhysicalMaterial({ color: '#8fa3b0', transparent: true, opacity: 0.09, depthWrite: false, roughness: 0.4, side: THREE.DoubleSide, forceSinglePass: true });
     this.boxes = new Map(); // where each part is when the car is assembled
     for (const part of model.parts) {
@@ -82,7 +86,7 @@ export class Viewer {
     const s = size.getSize(new THREE.Vector3());
     const c = size.getCenter(new THREE.Vector3());
     this.shadow = floorShadow(s.x, s.z * 0.9);
-    this.shadow.position.set(c.x, 0.002, c.z);
+    this.shadow.position.set(c.x, size.min.y + 0.002, c.z);
     this.scene.add(this.shadow);
     this.#dress();
     this.explode(0);
@@ -120,7 +124,18 @@ export class Viewer {
     this.model.explode(amount);
     this.chasing = this.follow;
     this.shadow.material.opacity = Math.max(0, 1 - amount * 3);
+    this.#shade();
     this.invalidate();
+  }
+
+  /**
+   * What lies inside is dark, but only as long as the car is assembled and closed. Seen from
+   * below the ground it is lit as on a lift.
+   */
+  #shade() {
+    const closed = this.mode !== 'xray' && !this.only && !this.hidden.has('kaross');
+    const below = THREE.MathUtils.smoothstep(-this.camera.position.y, 0, 1);
+    this.shadows.value = closed ? Math.max(0, 1 - this.amount * 8) * (1 - 0.85 * below) : 0;
   }
 
   setMode(mode) {
@@ -162,6 +177,7 @@ export class Viewer {
       const body = part.cover || part.systems.some((s) => SHELL.has(s));
       for (const mesh of part.object.children) mesh.material = this.mode === 'xray' && body && part !== this.picked ? this.ghost : this.materials[mesh.userData.material];
     }
+    this.#shade();
     this.shadow.visible = this.mode !== 'lines' && !this.only && !this.hidden.has('kaross') && !this.hidden.has('hjul');
     this.invalidate();
   }
@@ -390,6 +406,7 @@ export class Viewer {
       for (const mesh of part.object.children) {
         own.set(mesh, mesh.material);
         mesh.material = mesh.material.clone();
+        mesh.material.onBeforeCompile = own.get(mesh).onBeforeCompile;
         mesh.material.emissive.copy(this.accent);
         mesh.material.emissiveIntensity = part === picked ? 0.5 : 0.22;
       }

@@ -2,7 +2,7 @@
 // with signed distance functions, so neighbouring panels always line up and
 // share the same surface normals.
 import * as THREE from 'three';
-import { evenly, loft } from './shapes.js';
+import { dim, evenly, loft } from './shapes.js';
 
 export class Skin {
   /**
@@ -10,8 +10,9 @@ export class Skin {
    * @param {object} opts flip: turn the normals around. half: the skin is the left
    *   half of a symmetric surface, whose first and last columns lie on z = 0.
    *   measure: how far up (0..1) the distance s along the surface is measured.
+   *   s: the distance for every column, when it is known already.
    */
-  constructor(pos, nu, nv, { flip = false, half = false, measure = 0.5 } = {}) {
+  constructor(pos, nu, nv, { flip = false, half = false, measure = 0.5, s } = {}) {
     this.nu = nu;
     this.nv = nv;
     this.pos = pos;
@@ -19,7 +20,8 @@ export class Skin {
     this.half = half;
     this.nor = this.#normals();
     // Distance along the surface for every column.
-    this.s = new Float32Array(nu + 1);
+    this.s = Float32Array.from(s ?? new Float32Array(nu + 1));
+    if (s) return;
     const j = Math.round(nv * measure);
     for (let i = 1; i <= nu; i++) {
       const a = this.point(i - 1, j);
@@ -89,15 +91,40 @@ export class Skin {
     return { p: p.map((v, c) => (v - (n[c] / l) * inset) * (c === 2 ? side : 1)), n: n.map((v, c) => (v / l) * (c === 2 ? side : 1)) };
   }
 
+  /** The number of the grid point nearest to a side-view position, found in squares of 40 mm from there and outwards. */
+  #nearest(x, y) {
+    const { pos } = this;
+    const size = 40;
+    const cell = (cx, cy) => cx * 1e4 + cy;
+    if (!this.squares) {
+      this.squares = new Map();
+      for (let k = 0; k < pos.length; k += 3) {
+        const key = cell(Math.floor(pos[k] / size), Math.floor(pos[k + 1] / size));
+        if (!this.squares.has(key)) this.squares.set(key, []);
+        this.squares.get(key).push(k);
+      }
+    }
+    const [cx, cy] = [Math.floor(x / size), Math.floor(y / size)];
+    let best = 0;
+    let d = Infinity;
+    // What is left after `ring` squares in every direction is at least that far away.
+    for (let ring = 0; ring < 400 && d > ((ring - 1) * size) ** 2; ring++) {
+      for (let i = -ring; i <= ring; i++) {
+        for (let j = -ring; j <= ring; j += Math.abs(i) === ring ? 1 : 2 * ring) {
+          for (const k of this.squares.get(cell(cx + i, cy + j)) ?? []) {
+            const e = (pos[k] - x) ** 2 + (pos[k + 1] - y) ** 2;
+            if (e < d || (e === d && k < best)) [d, best] = [e, k];
+          }
+        }
+      }
+    }
+    return best / 3;
+  }
+
   /** Point and outward direction at a side-view position, between the grid points. */
   facing(x, y, inset = 0) {
     const { nu, nv } = this;
-    let k = 0;
-    let d = Infinity;
-    for (let q = 0; q < this.pos.length; q += 3) {
-      const e = (this.pos[q] - x) ** 2 + (this.pos[q + 1] - y) ** 2;
-      if (e < d) [d, k] = [e, q / 3];
-    }
+    const k = this.#nearest(x, y);
     let u = k % (nu + 1);
     let v = Math.floor(k / (nu + 1));
     const mix = (arr) => {
@@ -124,6 +151,23 @@ export class Skin {
     return { p: mix(this.pos).map((c, q) => c - (n[q] / l) * inset), n: n.map((c) => c / l) };
   }
 
+  /**
+   * Lets a shape that lies on the skin reflect the light as the skin does, where the two run within `limit` degrees.
+   * at(x, y, z) gives the outward direction there. It has to be given for a skin that cannot be read from the side.
+   */
+  shine(g, limit = 15, at = (x, y) => this.facing(x, y).n) {
+    const [p, n] = [g.attributes.position.array, g.attributes.normal.array];
+    const least = Math.cos((limit * Math.PI) / 180);
+    const seen = new Map();
+    for (let k = 0; k < p.length; k += 3) {
+      const key = `${p[k].toFixed(1)} ${p[k + 1].toFixed(1)} ${p[k + 2].toFixed(1)}`;
+      if (!seen.has(key)) seen.set(key, at(p[k], p[k + 1], p[k + 2]));
+      const m = seen.get(key);
+      if (n[k] * m[0] + n[k + 1] * m[1] + n[k + 2] * m[2] > least) for (let c = 0; c < 3; c++) n[k + c] = m[c];
+    }
+    return g;
+  }
+
   /** A path along the skin at a height (number or function of s) between two distances. */
   path(s0, s1, y, { inset = 0, n = 40 } = {}) {
     const out = [];
@@ -141,6 +185,7 @@ export class Skin {
 
   #normals() {
     const { nu, nv, pos } = this;
+    this.squares = null; // the points have moved
     const nor = new Float32Array(pos.length);
     const w = nu + 1;
     const sign = this.flip ? -1 : 1;
@@ -176,8 +221,10 @@ export class Skin {
    * inset: moves the whole panel inwards along the normals.
    * edgeLean: moves the folded edge towards the middle of the panel.
    * face: false leaves out the panel itself and keeps the folded edge, like a box without a lid.
+   * rim: false folds only the cut edges, not those of the skin itself, where another piece goes on.
+   * roll: radius of a rounded edge outside the cut. Add it to f to keep the panel's size.
    */
-  cut(f, { edge = 12, inset = 0, edgeLean = 0, face = true } = {}) {
+  cut(f, { edge = 12, inset = 0, edgeLean = 0, face = true, rim = true, roll = 0 } = {}) {
     const { nu, nv, pos, nor, flip } = this;
     const w = nu + 1;
     const val = new Float32Array(w * (nv + 1));
@@ -211,15 +258,75 @@ export class Skin {
       if (!atVertex.has(v)) atVertex.set(v, push(v, v, 0));
       return atVertex.get(v);
     };
+    /** Where f is 0 between two points of the grid. Near a corner of the shape f has a kink, so a straight line is not enough. */
+    const zero = (a, b) => {
+      const mix = (t, k) => pos[a * 3 + k] + (pos[b * 3 + k] - pos[a * 3 + k]) * t;
+      const [ia, ib, ja, jb] = [a % w, b % w, Math.floor(a / w), Math.floor(b / w)];
+      let [t0, f0, t1, f1] = [0, val[a], 1, val[b]];
+      let t = f0 / (f0 - f1);
+      for (let n = 0; n < 8 && t1 - t0 > 0.004; n++) {
+        const here = f(mix(t, 0), mix(t, 1), mix(t, 2), this.s[ia] + (this.s[ib] - this.s[ia]) * t, ia + (ib - ia) * t, ja + (jb - ja) * t);
+        if (Math.abs(here) < 0.02) break;
+        // Halve the value at the end that stays, or that end would never move.
+        if (here < 0 === f0 < 0) [t0, f0, f1] = [t, here, f1 / 2];
+        else [t1, f1, f0] = [t, here, f0 / 2];
+        t = t0 + ((t1 - t0) * f0) / (f0 - f1);
+      }
+      return t;
+    };
     const crossing = (a, b) => {
-      const key = a < b ? a * val.length + b : b * val.length + a;
+      const [lo, hi] = a < b ? [a, b] : [b, a];
+      const key = lo * val.length + hi;
       if (!atEdge.has(key)) {
-        const [lo, hi] = a < b ? [a, b] : [b, a];
-        atEdge.set(key, push(lo, hi, val[lo] / (val[lo] - val[hi])));
+        const t = zero(lo, hi);
+        atEdge.set(key, [push(lo, hi, t), t]);
       }
       return atEdge.get(key);
     };
 
+    /**
+     * The corner of the cut inside a cell, where two straight pieces of it meet, as shares of the cell. The
+     * cut crosses the cell's edge in a and b. Without this a corner would be cut off between them.
+     */
+    const cornerIn = (i, j, c, a, b) => {
+      const place = (u, v) => {
+        const share = [(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v];
+        return [0, 1, 2].map((k) => c.reduce((sum, q, n) => sum + pos[q * 3 + k] * share[n], 0));
+      };
+      const probe = (u, v) => f(...place(u, v), this.s[i] + (this.s[i + 1] - this.s[i]) * u, i + u, j + v);
+      const chord = Math.abs(probe((a[0] + b[0]) / 2, (a[1] + b[1]) / 2));
+      if (!(chord > 0.03 * Math.max(...c.map((v) => Math.abs(val[v]))))) return null;
+      const slope = ([u, v]) => {
+        const [u0, u1, v0, v1] = [Math.max(u - 0.04, 0), Math.min(u + 0.04, 1), Math.max(v - 0.04, 0), Math.min(v + 0.04, 1)];
+        return [(probe(u1, v) - probe(u0, v)) / (u1 - u0), (probe(u, v1) - probe(u, v0)) / (v1 - v0)];
+      };
+      const [g, h] = [slope(a), slope(b)];
+      const det = g[0] * h[1] - g[1] * h[0];
+      if (!(Math.abs(det) > 0.15 * Math.hypot(...g) * Math.hypot(...h))) return null;
+      const [p, q] = [g[0] * a[0] + g[1] * a[1], h[0] * b[0] + h[1] * b[1]];
+      const at = [(p * h[1] - g[1] * q) / det, (g[0] * q - p * h[0]) / det];
+      if (Math.abs(probe(...at)) > 0.3 * chord) return null;
+      const [di, dj] = at.map((v) => (v < 0 ? -1 : v > 1 ? 1 : 0));
+      if (!di && !dj) return at;
+      // The tip may stick out into the next cell, over a side with both its ends cut away. If that whole cell is cut
+      // away nothing else draws the tip there.
+      if ((di && dj) || at.some((v) => v < -1 || v > 2)) return null;
+      const next = [i + di, j + dj];
+      if (next[0] < 0 || next[0] >= nu || next[1] < 0 || next[1] >= nv) return null;
+      const first = next[1] * w + next[0];
+      return [first, first + 1, first + w, first + w + 1].every((v) => val[v] >= 0) ? at : null;
+    };
+    const within = (c, [u, v]) => {
+      const share = [(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v];
+      const mix = (list) => [0, 1, 2].map((k) => c.reduce((sum, q, n) => sum + list[q * 3 + k] * share[n], 0));
+      const [p, n] = [mix(pos), mix(nor)];
+      const l = Math.hypot(...n) || 1;
+      P.push(...p.map((q, k) => q - (n[k] / l) * inset));
+      N.push(...n.map((q) => q / l));
+      return P.length / 3 - 1;
+    };
+
+    const CORNERS = [[0, 0], [1, 0], [1, 1], [0, 1]];
     const border = []; // directed segments along the cut
     for (let j = 0; j < nv; j++) {
       for (let i = 0; i < nu; i++) {
@@ -229,6 +336,7 @@ export class Skin {
         if (count === 0) continue;
         const poly = [];
         const tags = []; // 1 when the point lies on the cut
+        const crossed = []; // where, as shares of the cell
         for (let e = 0; e < 4; e++) {
           const a = c[e];
           const b = c[(e + 1) % 4];
@@ -237,9 +345,21 @@ export class Skin {
             tags.push(0);
           }
           if (inside[e] !== inside[(e + 1) % 4]) {
-            poly.push(crossing(a, b));
+            const [point, share] = crossing(a, b);
+            poly.push(point);
             tags.push(1);
+            const t = a < b ? share : 1 - share;
+            const [p, q] = [CORNERS[e], CORNERS[(e + 1) % 4]];
+            crossed.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
           }
+        }
+        const corner = crossed.length === 2 && cornerIn(i, j, c, ...crossed);
+        if (corner) {
+          // It goes first, between the two crossings: from there the whole of the cell's piece can be seen.
+          const e = tags.findIndex((tag, k) => tag && tags[(k + 1) % tags.length]);
+          for (const list of [poly, tags]) list.push(...list.splice(0, e + 1));
+          poly.unshift(within(c, corner));
+          tags.unshift(1);
         }
         for (let t = 1; face && t < poly.length - 1; t++) {
           if (flip) index.push(poly[0], poly[t + 1], poly[t]);
@@ -248,11 +368,11 @@ export class Skin {
         if (edge > 0) {
           for (let e = 0; e < poly.length; e++) {
             const n = (e + 1) % poly.length;
-            if (tags[e] && tags[n]) border.push([poly[e], poly[n]]);
+            if (tags[e] && tags[n]) border.push([poly[e], poly[n], true]);
           }
           // The outer rim of the grid itself is also a sheet edge.
           const corners = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
-          for (let e = 0; e < 4; e++) {
+          for (let e = 0; rim && e < 4; e++) {
             const n = (e + 1) % 4;
             if (!inside[e] || !inside[n]) continue;
             const [ia, ja] = corners[e];
@@ -265,8 +385,47 @@ export class Skin {
     }
     if (!index.length && !border.length) return new THREE.BufferGeometry();
 
-    // Fold the edge inwards.
-    for (const [a, b] of border) {
+    // Fold the edge inwards. It gets darker the further in it goes.
+    const light = new Array(P.length / 3).fill(255);
+    const quad = (a, b, c, d) => (flip ? index.push(a, b, c, a, c, d) : index.push(a, c, b, a, d, c));
+    if (roll) {
+      const rounded = border.filter(([, , onCut]) => onCut);
+      const next = new Map(rounded);
+      const before = new Map(rounded.map(([a, b]) => [b, a]));
+      const at = (list, v) => list.slice(v * 3, v * 3 + 3);
+      /** The point on the edge a few millimetres away, so that short pieces do not turn the direction. */
+      const beyond = (v, way) => {
+        let q = v;
+        for (let far = 0; far < 5 && way.has(q) && (q !== v || !far);) {
+          const [p, r] = [at(P, q), at(P, way.get(q))];
+          far += Math.hypot(p[0] - r[0], p[1] - r[1], p[2] - r[2]) + 1e-3;
+          q = way.get(q);
+        }
+        return at(P, q);
+      };
+      // How far out, how far in, the share of the normal that points outwards, light.
+      const steps = [[0.5, 0.134, 0.5, 255], [0.866, 0.5, 0.866, 235], [1, 1, 1, 140], [1, 1 + 2.5 / roll, 1, 40], [1, edge / roll, 1, 5]];
+      const row = new Map();
+      for (const v of new Set([...next.keys(), ...before.keys()])) {
+        const [p, n, a, b] = [at(P, v), at(N, v), beyond(v, before), beyond(v, next)];
+        const d = b.map((q, c) => q - a[c]);
+        const o = [d[1] * n[2] - d[2] * n[1], d[2] * n[0] - d[0] * n[2], d[0] * n[1] - d[1] * n[0]];
+        const l = (flip ? -1 : 1) * (Math.hypot(...o) || 1);
+        row.set(v, P.length / 3);
+        for (const [out, deep, turn, shade] of steps) {
+          P.push(...p.map((q, c) => q + (o[c] / l) * out * roll - n[c] * deep * roll));
+          N.push(...n.map((q, c) => q * Math.sqrt(1 - turn * turn) + (o[c] / l) * turn));
+          light.push(shade);
+        }
+      }
+      for (const [a, b] of rounded) {
+        const [ra, rb] = [row.get(a), row.get(b)];
+        quad(a, b, rb, ra);
+        for (let k = 0; k < steps.length - 1; k++) quad(ra + k, rb + k, rb + k + 1, ra + k + 1);
+      }
+    }
+    for (const [a, b, onCut] of border) {
+      if (roll && onCut) continue;
       const pa = P.slice(a * 3, a * 3 + 3);
       const pb = P.slice(b * 3, b * 3 + 3);
       const na = N.slice(a * 3, a * 3 + 3);
@@ -281,13 +440,14 @@ export class Skin {
       const back = (p, n) => p.map((v, c) => v - n[c] * edge - o[c] * edgeLean);
       P.push(...pa, ...pb, ...back(pb, nb), ...back(pa, na));
       for (let q = 0; q < 4; q++) N.push(...o);
-      if (flip) index.push(base, base + 1, base + 2, base, base + 2, base + 3);
-      else index.push(base, base + 2, base + 1, base, base + 3, base + 2);
+      light.push(70, 70, 6, 6);
+      quad(base, base + 1, base + 2, base + 3);
     }
 
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+    if (border.length) g.setAttribute('shade', new THREE.BufferAttribute(Uint8Array.from(light), 1, true));
     g.setIndex(index);
     return g;
   }
@@ -310,6 +470,109 @@ export function frameOn(place, outline, { width = 10, depth = 8, grow = 0, lift 
     return place(pts[i][0] + ((b[1] - a[1]) / l) * out * sign, pts[i][1] - ((b[0] - a[0]) / l) * out * sign, inset).p;
   };
   return loft(pts.map((_, i) => [at(i, grow, -lift), at(i, grow - width, -lift), at(i, grow - width, depth), at(i, grow, depth)]), { loop: true, crease: 35 });
+}
+
+/**
+ * A strip laid along a line on a skin, such as the trim round a window or the lip of a wheel
+ * arch. The cross section stays crisp whatever the grid is.
+ * place(x, y, inset) => { p, n } puts a point on the skin. line: [x, y, ...more numbers].
+ * lanes: the cross section from one side to the other, as [distance to the right of the line,
+ * height over the skin, light] or as a function of a point of the line that gives them. Light
+ * is 1 unless given, and close to 0 for a lane that lies down in a gap.
+ * keep: the strip is cut off where keep(x, y) is not negative.
+ * Returns one geometry for each stretch of the line that is left.
+ */
+export function stripOn(place, line, lanes, { keep = () => -1, step = 12, closed = false, crease = 30 } = {}) {
+  const pts = evenly(line, step, closed);
+  const n = pts.length;
+  const total = closed ? n : n - 1;
+  const right = pts.map((_, i) => {
+    const a = pts[closed ? (i + n - 1) % n : Math.max(i - 1, 0)];
+    const b = pts[closed ? (i + 1) % n : Math.min(i + 1, n - 1)];
+    const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [(b[1] - a[1]) / l, (a[0] - b[0]) / l];
+  });
+  /** Place in the side view, and height, of a lane at a distance t in steps along the line. */
+  const flat = (lane, t) => {
+    const [i, f] = [Math.floor(t), t % 1];
+    const mix = (list) => (f ? list[i % n].map((v, c) => v + (list[(i + 1) % n][c] - v) * f) : list[i % n]);
+    const q = mix(pts);
+    const [dx, dy] = mix(right);
+    const [d, h, light = 1] = typeof lane === 'function' ? lane(q) : lane;
+    return [q[0] + dx * d, q[1] + dy * d, h, light];
+  };
+  const runs = lanes.map((lane) => {
+    let v = Array.from({ length: n }, (_, i) => keep(...flat(lane, i)));
+    // On a closed line, start in a gap so that no stretch is cut in two.
+    const first = closed ? Math.max(v.findIndex((q) => q >= 0), 0) : 0;
+    v = Array.from({ length: total + 1 }, (_, k) => v[(first + k) % n]);
+    const out = [];
+    let from = v[0] < 0 ? 0 : null;
+    for (let k = 0; k < total; k++) {
+      if (v[k] < 0 === v[k + 1] < 0) continue;
+      const t = k + v[k] / (v[k] - v[k + 1]);
+      if (from === null) from = t;
+      else {
+        out.push([first + from, first + t]);
+        from = null;
+      }
+    }
+    if (from !== null) out.push([first + from, first + total]);
+    return out;
+  });
+  const wide = lanes.map((lane) => flat(lane, 0)).map(([x, y], i, all) => (i ? Math.hypot(x - all[i - 1][0], y - all[i - 1][1]) : 0));
+  const face = wide.indexOf(Math.max(...wide));
+  return Array.from({ length: Math.min(...runs.map((r) => r.length)) }, (_, r) => {
+    const count = Math.max(2, ...runs.map((q) => Math.ceil(q[r][1] - q[r][0])));
+    const rows = lanes.map((lane, l) => Array.from({ length: count + 1 }, (_, k) => {
+      const [x, y, h, light] = flat(lane, runs[l][r][0] + ((runs[l][r][1] - runs[l][r][0]) * k) / count);
+      return { ...place(x, y, -h), light };
+    }));
+    // Turn the widest side of the strip outwards.
+    const m = count >> 1;
+    const [a, b, c] = [rows[face - 1][m].p, rows[face - 1][m + 1].p, rows[face][m].p];
+    const [u, w] = [b, c].map((q) => q.map((v, i) => v - a[i]));
+    const out = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const outwards = out.reduce((sum, v, i) => sum + v * rows[face][m].n[i], 0) > 0;
+    if (!outwards) rows.reverse();
+    const g = loft(rows.map((row) => row.map((q) => q.p)), { closed: false, crease });
+    if (rows.every((row) => row.every((q) => q.light === 1))) return g;
+    // The corners come in sixes, two triangles in each square between a lane and the next.
+    return dim(g, (x, y, z, k) => {
+      const [square, corner] = [Math.floor(k / 6), k % 6];
+      return rows[Math.floor(square / count) + [0, 0, 1, 0, 1, 1][corner]][(square % count) + [0, 1, 1, 0, 1, 0][corner]].light;
+    });
+  });
+}
+
+/**
+ * A panel between two lines on a skin, for shapes that are narrow or have to be crisp.
+ * pairs: one place on each line at a time, [a, b]. step: how far apart the sections are.
+ * lanes: the cross section, as [how far across from 0 to 1, height over the skin, light] or as a
+ * function of a place on each line that gives them. light: how much light the lane gets, 1 if left out.
+ */
+export function panelOn(place, pairs, lanes, { step = 10, closed = false, caps = true, crease = 32 } = {}) {
+  const n = pairs[0][0].length;
+  const rows = evenly(pairs.map(([a, b]) => [...a, ...b]), step).map((q) => [q.slice(0, n), q.slice(n)]);
+  const lights = [];
+  const sections = rows.map(([a, b]) => lanes.map((lane) => {
+    const [t, h, light = 1] = typeof lane === 'function' ? lane(a, b) : lane;
+    lights.push(light);
+    return place(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, -h).p;
+  }));
+  const g = loft(sections, { closed, caps, crease });
+  if (lights.every((light) => light === 1)) return g;
+  // The corners come in sixes, two triangles in each square between a section and the next, and last the ends.
+  const m = lanes.length;
+  const wide = closed ? m : m - 1;
+  return dim(g, (x, y, z, k) => {
+    const [s, i] = [Math.floor(k / 6 / wide), Math.floor(k / 6) % wide];
+    if (s >= sections.length - 1) return 0.5;
+    const corners = [[s, i], [s, (i + 1) % m], [s + 1, (i + 1) % m], [s + 1, i]];
+    const far = corners.map(([q, l]) => Math.hypot(...sections[q][l].map((v, c) => v - [x, y, z][c])));
+    const [q, l] = corners[far.indexOf(Math.min(...far))];
+    return lights[q * m + l];
+  });
 }
 
 /** A skin from a height function over a rectangle: point(u, v) => [x, y, z]. */

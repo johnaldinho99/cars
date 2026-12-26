@@ -1,5 +1,6 @@
 // Solid shapes in millimetres. Everything returns an indexed BufferGeometry with
-// position and normal only, so that any two shapes can be merged.
+// position and normal only, so that any two shapes can be merged. A shape that lies in
+// shadow, such as the edge of a panel, also has a shade.
 // Car axes: x backwards, y up, z to the car's left. Angles are in degrees.
 import * as THREE from 'three';
 import { toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -16,9 +17,9 @@ const fine = (corners, few = 12) => (corners < few ? corners : Math.round((corne
 
 // ---------------------------------------------------------------- basics
 
-/** Keeps position, normal and index; everything else would block merging. */
+/** Keeps position, normal, shade and index; everything else would block merging. */
 function clean(g) {
-  for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal') g.deleteAttribute(name);
+  for (const name of Object.keys(g.attributes)) if (name !== 'position' && name !== 'normal' && name !== 'shade') g.deleteAttribute(name);
   g.clearGroups();
   if (!g.index) {
     const n = g.attributes.position.count;
@@ -49,11 +50,13 @@ export function merge(...list) {
   const pos = new Float32Array(v * 3);
   const nor = new Float32Array(v * 3);
   const idx = new Uint32Array(t);
+  const shade = all.some((g) => g.attributes.shade) ? new Uint8Array(v).fill(255) : null;
   let vo = 0;
   let to = 0;
   for (const g of all) {
     pos.set(g.attributes.position.array, vo * 3);
     nor.set(g.attributes.normal.array, vo * 3);
+    if (g.attributes.shade) shade.set(g.attributes.shade.array, vo);
     const src = g.index.array;
     for (let i = 0; i < src.length; i++) idx[to + i] = src[i] + vo;
     vo += g.attributes.position.count;
@@ -62,8 +65,33 @@ export function merge(...list) {
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  if (shade) out.setAttribute('shade', new THREE.BufferAttribute(shade, 1, true));
   out.setIndex(new THREE.BufferAttribute(idx, 1));
   return out;
+}
+
+/** Puts a shape in shadow for as long as the car is assembled: 0 is black, 1 full light. */
+export function dim(g, light) {
+  const p = g.attributes.position.array;
+  const at = typeof light === 'function' ? (_, k) => light(p[k * 3], p[k * 3 + 1], p[k * 3 + 2], k) * 255 : () => light * 255;
+  g.setAttribute('shade', new THREE.BufferAttribute(Uint8Array.from({ length: p.length / 3 }, at), 1, true));
+  return g;
+}
+
+/** Evens out how a small surface shines: every normal becomes the mean of those within `radius` mm. */
+export function soften(g, radius) {
+  const [p, n] = [g.attributes.position.array, g.attributes.normal.array];
+  const from = n.slice();
+  for (let i = 0; i < p.length; i += 3) {
+    const sum = [0, 0, 0];
+    for (let k = 0; k < p.length; k += 3) {
+      const far = Math.hypot(p[k] - p[i], p[k + 1] - p[i + 1], p[k + 2] - p[i + 2]) / radius;
+      if (far < 1) for (let c = 0; c < 3; c++) sum[c] += from[k + c] * (1 - far * far) ** 2;
+    }
+    const l = Math.hypot(...sum) || 1;
+    for (let c = 0; c < 3; c++) n[i + c] = sum[c] / l;
+  }
+  return g;
 }
 
 export const copy = (g) => g.clone();
@@ -94,6 +122,9 @@ export function mirror(g) {
   }
   return flipWinding(m);
 }
+
+/** A copy on the other side of the car, turned half a turn round a post at x. Text on it reads the right way. */
+export const turned = (g, x) => mv(rot(mv(g.clone(), -x, 0, 0), 0, 180, 0), x, 0, 0);
 
 /** A copy on each side, as one geometry. */
 export function both(...shapes) {

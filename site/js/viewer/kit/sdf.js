@@ -47,6 +47,13 @@ export function polygon(points, radius = 0) {
     maxX = Math.max(maxX, x);
     maxY = Math.max(maxY, y);
   }
+  // Seven numbers for each side: both ends, the way between them, and one over its length squared.
+  const sides = new Float64Array(n * 7);
+  for (let i = 0, j = n - 1; i < n; j = i++) {
+    const [a, b] = [pts[j], pts[i]];
+    const [ex, ey] = [b[0] - a[0], b[1] - a[1]];
+    sides.set([a[0], a[1], b[0], b[1], ex, ey, 1 / (ex * ex + ey * ey || 1)], i * 7);
+  }
   const f = (x, y) => {
     // Far outside the box: the distance to the box is close enough, and fast.
     const bx = Math.max(minX - x, x - maxX, 0);
@@ -55,18 +62,21 @@ export function polygon(points, radius = 0) {
     if (box > 60) return box;
     let d2 = Infinity;
     let inside = false;
-    for (let i = 0, j = n - 1; i < n; j = i++) {
-      const ax = pts[j][0];
-      const ay = pts[j][1];
-      const ex = pts[i][0] - ax;
-      const ey = pts[i][1] - ay;
-      const wx = x - ax;
+    for (let k = 0; k < sides.length; k += 7) {
+      const ay = sides[k + 1];
+      const by = sides[k + 3];
+      const ex = sides[k + 4];
+      const ey = sides[k + 5];
+      const wx = x - sides[k];
       const wy = y - ay;
-      const t = Math.min(1, Math.max(0, (wx * ex + wy * ey) / (ex * ex + ey * ey || 1)));
+      let t = (wx * ex + wy * ey) * sides[k + 6];
+      if (t < 0) t = 0;
+      else if (t > 1) t = 1;
       const dx = wx - ex * t;
       const dy = wy - ey * t;
-      d2 = Math.min(d2, dx * dx + dy * dy);
-      if (pts[i][1] > y !== ay > y && x < ((ax - pts[i][0]) * (y - pts[i][1])) / (ay - pts[i][1]) + pts[i][0]) inside = !inside;
+      const q = dx * dx + dy * dy;
+      if (q < d2) d2 = q;
+      if (by > y !== ay > y && x < (ex * (y - by)) / ey + sides[k + 2]) inside = !inside;
     }
     return inside ? -Math.sqrt(d2) : Math.sqrt(d2);
   };

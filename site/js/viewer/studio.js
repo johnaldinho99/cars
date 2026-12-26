@@ -12,7 +12,7 @@ export function studioEnvironment(renderer) {
       fragmentShader: `varying vec3 p; void main() {
         float h = normalize(p).y;
         vec3 c = mix(vec3(0.62, 0.64, 0.66), vec3(0.30, 0.32, 0.35), smoothstep(-0.05, 0.55, h));
-        c = mix(c, vec3(0.42, 0.42, 0.42), smoothstep(0.0, -0.4, h));
+        c = mix(c, vec3(0.16, 0.17, 0.18), smoothstep(0.04, -0.3, h));
         gl_FragColor = vec4(c, 1.0); }`,
     }),
   );
