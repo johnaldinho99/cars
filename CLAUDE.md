@@ -54,6 +54,9 @@ Arbetssätt:
 - Tillval, som takboxen, är avslagna från början. Deras delar får bara höra till tillvalets system, annars blir de kvar när det slås av.
 - `cover: true` på en del som döljer andra gör den genomskinlig i röntgen, som karossen.
 - Karossen skärs ur ytorna i `skins.js` med linjerna i `lines.js`. Ändra linjen, inte delen, annars glipar panelerna.
+- Lacken speglar minsta våg. Håll de uppmätta tabellerna i `skins.js` jämna, och bygg former som är smalare än nätets rutor (10–18 mm) med `stripOn`, `panelOn` eller `frameOn`, inte med `cut`.
+- Mörkret inuti den hopsatta bilen ligger i varje punkts `shade`: `dim()` för en del, `daylight.js` för hela bilen. Visaren tar bort det när bilen dras isär, i röntgen och när karossen är dold.
+- Högerdelar speglas. Har delen text eller en gängas riktning: `sides().add(…, { turn: x })` vrider den i stället.
 - En bil med samma kaross kan låna modellen: `export { build } from '../../volvo_v60_2015/3d/model.js';`. Sidhänvisningarna gäller då fortfarande V60-boken TP 17441.
 - Titta alltid på en ändring i alla tre lägena, ihop och isär. Testerna hittar trasig geometri, inte det som ser fel ut.
 

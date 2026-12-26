@@ -10,10 +10,10 @@ En sida där varje bil i familjen har en egen flik med fakta, handbok, sprängsk
 |---|---|---|
 | Struktur | En mapp per bil i roten, `märke_modell_årsmodell` | Handbok, fakta och 3D-modell för en bil ligger alltid ihop |
 | Teknik | HTML, CSS och JavaScript utan byggsteg, liten Node-server | Lite att underhålla. Servern behövs för att nyckeln inte får nå webbläsaren |
-| Sprängskiss | Three.js, modellen byggd i kod, 719 delar och 41 till för takräcke och takbox | Varje del kan få namn, text och sida i handboken, och inget behöver licensieras |
+| Sprängskiss | Three.js, modellen byggd i kod, 757 delar och 41 till för takräcke och takbox | Varje del kan få namn, text och sida i handboken, och inget behöver licensieras |
 | Streckade linjer | Ritas ovanpå 3D-bilden, inte som en egen modell | Fungerar för alla bilar och följer med när bilen dras isär |
 | Chatt | Två anrop, först en grind och sedan svaret. Claude Opus 5.6 | Det som inte gäller bilen stoppas innan något svar skrivs |
-| Delar i chatten | Listan sparas i `3d/parts.json`. Grinden säger vilka delar frågan rör och servern letar upp dem | Servern slipper bygga 3D-modellen, och svaret får några delar i stället för alla 760 |
+| Delar i chatten | Listan sparas i `3d/parts.json`. Grinden säger vilka delar frågan rör och servern letar upp dem | Servern slipper bygga 3D-modellen, och svaret får några delar i stället för alla 798 |
 | Handböcker | Listas i git, PDF:erna bara på datorn | Volvo har upphovsrätten |
 | Fakta | Skrivs in för hand med källa | Går att kontrollera, och inget hämtas automatiskt från andras sidor |
 | Publikt repo | Inga riktiga registreringsnummer, miltal eller andra uppgifter om en viss bil. Exemplet är ABC123, resten ligger i bilens `private/` och läggs ihop av servern | Det som en gång har varit publikt går inte att ta tillbaka |
